@@ -157,7 +157,9 @@ function planoTransporte(plano, meta) {
   if (meta?.versao !== 1 || !/^recuperacao-[a-f0-9-]{36}$/.test(meta.sessao || '') || !Number.isInteger(meta.chromePid) || !Number.isInteger(meta.daemonPid)) falhar('CONTROLE_TRANSPORTE_INVALIDO');
   const socket = path.join(plano.controle.runtime, 'r');
   const socketRelativo = path.relative(plano.opcoes.cwd, socket);
-  if (!socketRelativo || socketRelativo.startsWith('..') || Buffer.byteLength(`${socketRelativo}/${meta.sessao}.sock`) >= 100) falhar('CONTROLE_SOCKET_LONGO');
+  const relativoValido = Boolean(socketRelativo) && !path.isAbsolute(socketRelativo) &&
+    (!socketRelativo.startsWith('..') || socketRelativo === path.join('..', 'local', 'data', 'navegador', 'r'));
+  if (!relativoValido || Buffer.byteLength(`${socketRelativo}/${meta.sessao}.sock`) >= 100) falhar('CONTROLE_SOCKET_LONGO');
   const st = fs.lstatSync(socket, { throwIfNoEntry: false });
   if (!st?.isDirectory() || st.isSymbolicLink()) falhar('CONTROLE_TRANSPORTE_INVALIDO');
   const prefixo = [plano.args[0], '--config', plano.controle.confiavel, '--session', meta.sessao,
