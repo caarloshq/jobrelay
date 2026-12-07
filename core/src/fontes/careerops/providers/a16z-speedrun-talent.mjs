@@ -172,6 +172,7 @@ export default {
           `a16z-speedrun-talent: unexpected API response on page ${page} — expected { jobs: [...] }, got keys: [${json ? Object.keys(json).join(', ') : 'null'}]`,
         );
       }
+      if (json.jobs.length && !json.jobs.some(j => normalizeSpeedrunJob(j, fallbackCompany))) throw new Error('a16z-speedrun-talent: jobs in an unknown format');
       for (const j of json.jobs) {
         const normalized = normalizeSpeedrunJob(j, fallbackCompany);
         if (normalized) out.push(normalized);

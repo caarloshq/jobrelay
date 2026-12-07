@@ -3,16 +3,21 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { RAIZ } from '../src/config.js';
-const ler = (root, path) => JSON.parse(readFileSync(join(root, path), 'utf8'));
+import { combinarCatalogo } from '../src/fontes-registro.js';
+// No layout core/local, a configuração da instalação fica ao lado do núcleo.
+const caminho = (root, path) => path.startsWith('config/') && existsSync(join(root, '..', 'local', path)) ? join(root, '..', 'local', path) : join(root, path);
+const ler = (root, path) => JSON.parse(readFileSync(caminho(root, path), 'utf8'));
 const hash = s => createHash('sha256').update(s).digest('hex');
 function conferir(root) {
-  const cat = ler(root, 'config/catalogo-fontes.json');
+  const modelo = join(root, 'config/modelos/config/catalogo-fontes.json');
+  const pessoal = ler(root, 'config/catalogo-fontes.json');
+  const cat = existsSync(modelo) ? combinarCatalogo(JSON.parse(readFileSync(modelo, 'utf8')), pessoal) : pessoal;
   const ids = new Set();
   for (const f of cat.fontes) {
     if (ids.has(f.id)) throw new Error(`Fonte duplicada: ${f.id}`);
     ids.add(f.id);
     if (!existsSync(join(root, f.arquivo))) throw new Error(`Coletor ausente: ${f.id}`);
-    if (f.config && !existsSync(join(root, f.config))) throw new Error(`Configuração ausente: ${f.id}`);
+    if (f.config && !existsSync(caminho(root, f.config))) throw new Error(`Configuração ausente: ${f.id}`);
   }
   const registradas = ler(root, 'config/fontes-gringas.json').fontes;
   for (const f of registradas) if (!ids.has(f.provider)) throw new Error(`Provider fora do catálogo: ${f.provider}`);

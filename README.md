@@ -16,7 +16,7 @@ Busque vagas em vários sites, organize as oportunidades em um quadro e use seu 
 Abra o **Claude Code ou o Codex** e cole:
 
 ```text
-Instale https://github.com/caarloshq/jobrelay em uma pasta própria, sem sobrescrever meus projetos. Leia AGENTS.md e me acompanhe na configuração: meu currículo, as vagas que procuro e onde quero acompanhar as oportunidades. Pergunte se quero só buscar vagas ou também autorizar candidaturas. Crie uma tarefa para checar atualizações a cada três dias, seguindo ATUALIZAR.md, e confirme a próxima execução. Se não houver agendador disponível, me avise. Use meus dados sem inventar informações, não peça senhas ou chaves de acesso no chat e me avise antes de usar serviços pagos.
+Instale a última release estável de https://github.com/caarloshq/jobrelay seguindo docs/instalar-com-agente.md, em uma pasta própria, sem sobrescrever meus projetos. Leia AGENTS.md e me acompanhe na configuração: meu currículo, as vagas que procuro e onde quero acompanhar as oportunidades. Pergunte se quero só buscar vagas ou também autorizar candidaturas. Crie uma tarefa para checar atualizações a cada três dias, seguindo ATUALIZAR.md, e confirme a próxima execução. Se não houver agendador disponível, me avise. Use meus dados sem inventar informações, não peça senhas ou chaves de acesso no chat e me avise antes de usar serviços pagos.
 ```
 
 Você deve preencher pessoalmente o onboarding HTML e confirmar o resumo. Essa etapa é obrigatória, inclusive em instalações existentes sem registro humano; o assistente não pode fazê-la nem contorná-la por você. O assistente orienta a instalação e a preparação posterior do currículo. Tenha seu currículo em PDF ou DOCX. Você escolhe as conexões e confere os materiais antes de usá-los.

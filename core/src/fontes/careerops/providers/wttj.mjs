@@ -239,6 +239,7 @@ export default {
           `wttj: unexpected Algolia response for query "${query}" — expected { hits: [...] }, got keys: [${json ? Object.keys(json).join(', ') : 'null'}]`,
         );
       }
+      if (json.hits.length && !json.hits.some(normalizeWttjHit)) throw new Error('wttj: hits in an unknown format');
       for (const h of json.hits) {
         const job = normalizeWttjHit(h);
         if (job && !byUrl.has(job.url)) byUrl.set(job.url, job);

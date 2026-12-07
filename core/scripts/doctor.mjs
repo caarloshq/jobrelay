@@ -97,12 +97,11 @@ checar('busca do LinkedIn', () => {
 }, { essencial: false });
 
 console.log('\nFontes (aviso nao bloqueia: fonte quebrada nao derruba a rodada)');
-await checarFonte('Gupy', 'https://employability-portal.gupy.io/api/v1/jobs?jobName=Designer&offset=0&limit=1');
+await checarFonte('Gupy', 'https://portal.gupy.io/api/job-search/jobs?jobName=Designer&offset=0&limit=1');
 await checarFonte('Remotar', 'https://api.remotar.com.br/jobs?search=designer&page=1');
 await checarFonte('InHire', 'https://api.inhire.app/job-posts/public/pages', { headers: { 'X-Inhire-Client': 'web-inhire', 'X-Tenant': 'mjv' } });
 await checarFonte('Vagas Remotas', 'https://vagasremotas.com.br/?feed=job_feed&search_keywords=designer');
 await checarFonte('Coluna Tech', 'https://vagas.colunatech.com.br/wp-json/wp/v2/posts?per_page=1');
-await checarFonte('Vagas UX', 'https://vagasux.com.br/oportunidades/vagas-remotas');
 // O DDG rate-limita: aviso aqui e esperado e nao significa nada quebrado.
 // A camada 2 confiavel e o WebSearch alimentando scripts/enriquecer.mjs.
 await checarFonte('DuckDuckGo (rate-limita)', 'https://html.duckduckgo.com/html/?q=site%3Agupy.io+designer');

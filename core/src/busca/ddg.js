@@ -1,5 +1,5 @@
 // Camada 2 — busca site:, a dica do Leo.
-// Motivo de existir, medido em 2026-07-29: a API do Gupy e o employability-portal
+// Motivo de existir, medido em 2026-07-29: a API do Gupy e a do portal publico
 // e ela so lista quem optou pelo portal publico. "site:gupy.io product designer senior"
 // devolveu Localiza, Pagaleve, Asaas, Afya, Beep Saude, Gringo&Zapay, FCamara, ALLOSTECH.
 // A da Localiza responde {"message":"Job with ID 11130005 not found"} na API do portal.

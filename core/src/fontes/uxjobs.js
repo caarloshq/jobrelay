@@ -246,7 +246,7 @@ export async function coletar({ fetchImpl = globalThis.fetch, pausaMs = PAUSA_MS
   try {
     html = await buscarPermitido(`${BASE}/`, { fetchImpl, texto: true, timeoutMs });
   } catch {
-    c.falhas++;
+    c.falhas++; c.falhasConsulta = 1;
     return { vagas: [], contador: c };
   }
   const indice = lerIndice(html);

@@ -34,7 +34,7 @@ cd vagas && npm run onboarding
 
 | | |
 |---|---|
-| **Node 22.23.4+ recomendado** | `node --version`. O núcleo aceita 20; navegador exige 22 e o quadro Astro exige 22.23.4. Rode `npm ci` em vagas para instalar a dependência opcional do navegador |
+| **Node 22.23.4+ recomendado** | `node --version`. O núcleo aceita 20; navegador exige 22 e o quadro Astro exige 22.23.4. Depois do setup, rode `npm ci` em `core/` para instalar a dependência opcional do navegador |
 | **Python 3** | gera o PDF do currículo. `npm run setup` instala o que falta |
 | **Claude Code ou Codex** | é ele que entrevista, lê os anúncios e dá os 40 pontos que o código não dá |
 | **Conta na Apify** | só no último bloco. É o que traz as vagas do LinkedIn |
@@ -128,7 +128,7 @@ O sistema chega procurando design. O agente lê `local/config/palavras-chave.jso
 
 ⚠️ **`cargo_excluido` é o campo que mais erra.** Excluir `marketing` barrava "Product Designer, Marketing Cloud", que era vaga boa. Exclua o cargo, não o assunto. Falso positivo custa vaga boa, e é o erro mais caro deste sistema.
 
-Quem não é de design fica sem a fonte `Vagas UX`, um board só de UX: o formulário decide isso pelo que você escreveu na área, e o agente confere. E escreve a **busca do LinkedIn** em `local/config/linkedin.json` (`busca.keywords`, com o país do bloco 1): é ela que a Apify roda no bloco 7.
+Quem não é de design fica sem as fontes só de design, como `UX Jobs`: o formulário decide isso pelo que você escreveu na área, e o agente confere. E escreve a **busca do LinkedIn** em `local/config/linkedin.json` (`busca.keywords`, com o país do bloco 1): é ela que a Apify roda no bloco 7.
 
 **Prova:** `npm test` continua verde, e `profissao_confirmada` vira `true` no `perfil.json` quando você aprovar a lista.
 

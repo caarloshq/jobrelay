@@ -133,21 +133,31 @@ function interessa(titulo) {
  * @returns {{vagas:object[], contador:object, resolvidas:string[], naoResolvidas:string[]}}
  */
 export async function coletar(empresas) {
-  const c = novoContador(NOME);
+  const c = { ...novoContador(NOME), quadrosPorEmpresa: true, falhasConsulta: 0 };
   const vagas = [];
   const resolvidas = [];
   const naoResolvidas = [];
+  const porProvedor = {};
 
   for (const { provedor, org, nome } of empresas) {
     const p = PROVEDORES[provedor];
     if (!p) continue;
     c.consultadas++;
+    const conta = porProvedor[provedor] ||= { total: 0, ausentes: 0 };
+    conta.total++;
 
     let json = null;
     try {
       json = await buscar(p.url(org), { tentativas: 1, timeoutMs: 15000 });
+      if (json === null) { // 404: a empresa saiu deste endereco. O conjunto e conferido no fim.
+        conta.ausentes++;
+        naoResolvidas.push(`${provedor}:${org}`);
+        await dormir(200);
+        continue;
+      }
+      if (![json, json?.jobs, json?.content].some(Array.isArray)) throw new Error('resposta sem lista de vagas');
     } catch {
-      c.falhas++;
+      c.falhas++; c.falhasConsulta++;
       naoResolvidas.push(`${provedor}:${org}`);
       await dormir(200);
       continue;
@@ -155,7 +165,7 @@ export async function coletar(empresas) {
 
     const itens = p.extrair(json);
     if (!itens.length) {
-      // Quadro vazio e slug errado sao indistinguiveis aqui, e ambos sao "nao rendeu".
+      // Resposta valida sem vagas abertas.
       naoResolvidas.push(`${provedor}:${org}`);
       await dormir(200);
       continue;
@@ -199,6 +209,10 @@ export async function coletar(empresas) {
     await dormir(250);
   }
 
+  // Empresa isolada que mudou de endereco nao e queda. Mais da metade do mesmo servico e.
+  for (const { total, ausentes } of Object.values(porProvedor)) {
+    if (ausentes > total / 2) { c.falhas += ausentes; c.falhasConsulta += ausentes; }
+  }
   return { vagas, contador: c, resolvidas, naoResolvidas };
 }
 

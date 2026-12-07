@@ -61,7 +61,7 @@ Regra do pleno: nacional acima da remuneração de referência em `config/perfil
 
 ## As quatro camadas de busca
 
-1. **API** de 6 portais — Gupy, Remotar, InHire, Vagas Remotas, Coluna Tech, Vagas UX — mais a camada de **ATS direto**: Greenhouse, Ashby, Workable e SmartRecruiters, consultados por empresa
+1. **API** de 5 portais — Gupy, Remotar, InHire, Vagas Remotas, Coluna Tech — mais a camada de **ATS direto**: Greenhouse, Ashby, Workable e SmartRecruiters, consultados por empresa
 2. **Busca `site:`** — só quando a camada 1 vem fraca. Pega vaga que a API do portal não devolve
 3. **Portão de vida** — abre a vaga e lê o campo `status` no HTML servido. `published` está viva; `frozen` e `closed` estão mortas
 4. **LinkedIn**, por uma Task do Apify. Não há scraping próprio aqui: a Task já faz isso, e o código só dispara, espera, baixa o dataset e normaliza. Dispara Task nova a cada `npm run rodada` — dataset sempre fresco, custa crédito Apify e até 8min a mais na rodada

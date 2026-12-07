@@ -24,7 +24,7 @@ import { lerFontesInstalacao, atualizarPerfilInstalacao } from '../src/fontes-in
 console.log(formatarVersaoGit(await verificarVersaoGit({ cwd: RAIZ })));
 import { validar as validarMercado, idiomaDoCurriculo } from '../src/mercado.js';
 
-const DIR_ADAPT = join(layout(join(RAIZ, '..')).skills, 'adapt-resume');
+const DIR_ADAPT = layout(join(RAIZ, '..')).curriculo;
 const DIR_MATERIAIS = join(DIR_ADAPT, 'materiais-fonte');
 const ARQ_PERFIL = join(DIR_CONFIG, 'perfil.json');
 
@@ -81,7 +81,7 @@ function extrair() {
   mkdirSync(DIR_MATERIAIS, { recursive: true });
   const arquivos = readdirSync(DIR_MATERIAIS).filter((a) => /\.(pdf|docx|txt|zip)$/i.test(a));
   if (!arquivos.length) {
-    console.log('\nNenhum PDF ou ZIP em Skills/adapt-resume/materiais-fonte/. Coloque o currículo e o LinkedIn lá e rode de novo.\n');
+    console.log(`\nNenhum material em ${DIR_MATERIAIS}. Salve ali seu currículo e execute a extração novamente.\n`);
     return;
   }
   console.log('\nExtraindo texto dos materiais\n');

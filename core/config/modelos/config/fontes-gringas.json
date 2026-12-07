@@ -33,7 +33,7 @@
       "name": "Torre",
       "provider": "torre",
       "search": "product designer",
-      "enabled": true
+      "enabled": false
     },
     {
       "name": "RemoteOK",

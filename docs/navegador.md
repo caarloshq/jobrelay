@@ -4,14 +4,15 @@ O JobRelay usa agent-browser 0.42.0 em modo headless, com um perfil próprio des
 
 ## Antes de abrir
 
-O comando requer Node.js 22 ou superior, a dependência local fixada pelo projeto e Chrome ou Chromium instalado. Instale as dependências da instalação com `npm ci` dentro de `vagas/`. O comando não baixa um navegador nem instala dependências globais. Confira:
+O comando requer Node.js 22 ou superior, a dependência local fixada pelo projeto e Chrome ou Chromium instalado. Depois do `npm run setup`, instale as dependências com `npm ci` dentro de `core/`. O comando não baixa um navegador nem instala dependências globais. Confira:
 
 ```sh
-cd vagas
+cd core
+npm ci
 npm run navegador -- diagnostico
 ```
 
-O arquivo de configuração é opcional e não acompanha atualizações: sem ele, o comando usa os padrões internos. Para personalizar, copie `docs/navegador-config.exemplo.json` para `local/config/navegador.json`; configurações locais existentes permanecem. Se o diagnóstico não encontrar o Chrome, configure o caminho absoluto em `local/config/navegador.json`, campo `executavelChrome`, ou na variável `JOBRELAY_CHROME_EXECUTAVEL`. O diagnóstico confere versões e caminhos; não comprova autenticação em nenhum portal.
+O arquivo de configuração é opcional e não acompanha atualizações: sem ele, o comando usa os padrões internos. Para personalizar, copie `docs/navegador-config.exemplo.json` para `local/config/navegador.json`; configurações locais existentes permanecem. No Mac, o comando procura o Chrome e o Chromium em `/Applications`, depois na pasta `Applications` da pessoa e, por fim, pelo Spotlight, que também encontra apps em outro disco. Se o diagnóstico não encontrar o Chrome, configure o caminho absoluto em `local/config/navegador.json`, campo `executavelChrome`, ou na variável `JOBRELAY_CHROME_EXECUTAVEL`. O diagnóstico confere versões e caminhos; não comprova autenticação em nenhum portal.
 
 ## A pessoa faz o login, o assistente aguarda
 

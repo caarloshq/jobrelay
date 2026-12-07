@@ -25,6 +25,7 @@ import { readFileSync } from 'node:fs';
 import { perfil, palavras, linkedin, DIR_DADOS, RAIZ, DIR_CONFIG } from './config.js';
 import { hoje, dormir } from './util.js';
 import { fontesAtivas } from './mercado.js';
+import { conferirLeitura, estadosDaFonte, avisosDasFontes } from './estado-fontes.js';
 import { entrarEscritor } from './entrada-operacao.js';
 
 // ATS internacional entra como fonte normal, so precisa da lista de empresas.
@@ -83,6 +84,7 @@ async function main() {
   // ---------- Camada 1: API ----------
   console.log('\n[camada 1] API');
   const contadores = [];
+  const estadoFontes = [];
   const brutas = [];
 
   const resultados = await Promise.allSettled(FONTES.map((f) => f.coletar()));
@@ -90,6 +92,8 @@ async function main() {
     const nome = FONTES[i].NOME;
     if (r.status === 'fulfilled') {
       brutas.push(...r.value.vagas);
+      conferirLeitura(r.value);
+      estadoFontes.push(...estadosDaFonte(nome, r.value));
       contadores.push(r.value.contador);
       if (r.value.contador?.status) console.log(`    ${nome}: ${r.value.contador.status}`);
       for (const aviso of r.value.contador?.avisos || []) console.log(`    ${nome}: ${aviso}`);
@@ -98,7 +102,9 @@ async function main() {
         console.log(`    ${fonte}: ${estado.estado || 'coleta'}; ${estado.brutas ?? 0} itens${estado.erro ? '; ' + estado.erro : ''}${estado.aviso ? '; ' + estado.aviso : ''}`);
       }
     } else {
-      contadores.push({ fonte: nome, consultadas: 0, brutas: 0, falhas: 1, erro: String(r.reason?.message || r.reason) });
+      const contador = { fonte: nome, consultadas: 0, brutas: 0, falhas: 1, erro: String(r.reason?.message || r.reason) };
+      contadores.push(contador);
+      estadoFontes.push(...estadosDaFonte(nome, { contador }));
       console.log(`  ${nome.padEnd(16)} FALHOU: ${r.reason?.message || r.reason}`);
     }
   });
@@ -270,6 +276,8 @@ async function main() {
     maquina: process.env.HOSTNAME || 'local',
     duracaoSegundos: Math.round((Date.now() - inicio) / 1000),
     contadores,
+    estadoFontes,
+    avisosFontes: avisosDasFontes(estadoFontes),
     contadorBusca,
     colisoesEntreFontes: colisoes,
     zumbisBarrados,
@@ -322,6 +330,8 @@ function imprimir(r, aprovadas) {
   if (r.contadorBusca) {
     console.log(`  ${'Busca site:'.padEnd(18)} ${String(r.contadorBusca.consultadas).padStart(6)} ${String(r.contadorBusca.brutas).padStart(8)}`);
   }
+
+  if (r.avisosFontes.length) console.log(`\nFontes para conferir (repassar no fechamento da coleta)\n${r.avisosFontes.map(a => `  - ${a}`).join('\n')}`);
 
   const t = r.totais;
   console.log(`\nTotais`);

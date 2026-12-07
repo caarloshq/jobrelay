@@ -24,7 +24,8 @@ export default {
    */
   async fetch(entry, ctx) {
     // redirect:'error' prevents SSRF via server-side redirects
-    const json = await ctx.fetchJson(FEED_URL, { redirect: 'error' });
+    const industry = /^[a-z-]+$/.test(entry?.industry || '') ? `&industry=${entry.industry}` : '';
+    const json = await ctx.fetchJson(FEED_URL + industry, { redirect: 'error' });
     if (!json || !Array.isArray(json.jobs)) {
       throw new Error(`jobicy: unexpected API response — expected { jobs: [...] }, got keys: [${json ? Object.keys(json).join(', ') : 'null'}]`);
     }
@@ -79,6 +80,7 @@ export function parseJobicyResponse(json) {
         company,
         location,
         postedAt,
+        ...(typeof j.jobDescription === 'string' && j.jobDescription.trim() ? { description: j.jobDescription } : {}),
       };
     })
     .filter(j => j !== null);

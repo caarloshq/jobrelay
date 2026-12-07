@@ -9,6 +9,11 @@
 // Wire in via a `job_boards:` entry with `provider: himalayas`.
 
 const FEED_URL = 'https://himalayas.app/jobs/api?limit=50';
+// Busca publica documentada pela propria API: 20 por pagina, com ?page=N.
+// Sem ela, o feed traz so as 20 ultimas vagas de qualquer area.
+const SEARCH_URL = 'https://himalayas.app/jobs/api/search';
+const MAX_PAGES = 5;
+const PAGE_PAUSE_MS = 250;
 const TRUSTED_HOST = 'himalayas.app';
 
 /** @param {string} url */
@@ -81,6 +86,31 @@ export default {
    * @returns {Promise<Array<{title: string, url: string, company: string, location: string, postedAt?: number}>>}
    */
   async fetch(entry, ctx) {
+    const search = cleanText(entry?.search);
+    if (search) {
+      const country = /^[A-Z]{2}$/.test(entry.country || '') ? `&country=${entry.country}` : '';
+      const jobs = [];
+      for (let page = 1; page <= MAX_PAGES; page++) {
+        const url = assertHimalayasUrl(`${SEARCH_URL}?q=${encodeURIComponent(search)}${country}&page=${page}`);
+        let json;
+        try {
+          if (page > 1) await new Promise(r => setTimeout(r, PAGE_PAUSE_MS));
+          json = await ctx.fetchJson(url, { redirect: 'error' });
+          if (!json || !Array.isArray(json.jobs)) throw new Error('himalayas: unexpected search response');
+          if (page === 1 && !parseHimalayasResponse(json).length && (json.jobs.length || Number(json.totalCount) > 0)) throw new Error('himalayas: search results in an unknown format');
+        } catch (e) {
+          if (page === 1) throw e;
+          // As paginas ja lidas valem; quem chama registra a leitura parcial.
+          jobs.parcial = `pagina ${page} de "${search}": ${e?.message || e}`;
+          break;
+        }
+        jobs.push(...parseHimalayasResponse(json));
+        const total = Number(json.totalCount || 0);
+        if (!json.jobs.length || page * 20 >= total) break;
+        if (page === MAX_PAGES) jobs.aviso = `"${search}" tem ${total} vagas; lidas as ${MAX_PAGES * 20} primeiras`;
+      }
+      return jobs;
+    }
     const feedUrl = assertHimalayasUrl(FEED_URL);
     // redirect:'error' prevents SSRF via server-side redirects; combined with
     // assertHimalayasUrl above it keeps the request pinned to himalayas.app.
@@ -122,6 +152,7 @@ export function parseHimalayasResponse(json) {
       company: cleanText(item.companyName),
       location: locationText(item.locationRestrictions),
       postedAt: toEpochMs(item.pubDate),
+      ...(cleanText(item.description) ? { description: item.description } : {}),
     });
   }
 

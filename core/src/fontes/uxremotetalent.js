@@ -20,7 +20,8 @@ import { buscar, limparHtml, dormir, novoContador } from '../util.js';
 const BASE = 'https://www.uxremotetalent.com';
 export const NOME = 'UX Remote Talent';
 
-export const PAGINAS = ['/', '/remote-ux-jobs'];
+// /remote-ux-jobs deixou de existir (404 em 07/12/2026); a inicial traz a lista.
+export const PAGINAS = ['/'];
 
 const PAUSA_MS = 700;
 
@@ -185,10 +186,11 @@ export async function coletar() {
     let html = null;
     try {
       html = await buscar(BASE + pagina, { texto: true, tentativas: 2, timeoutMs: 25000 });
+      if (!html) throw new Error('pagina nao encontrada');
     } catch {
       // O dominio caiu em 2 de 5 tentativas na medicao de 2026-08-25 (503 e 504).
       // Falha aqui nao derruba a rodada, so custa a pagina.
-      c.falhas++;
+      c.falhas++; c.falhasConsulta = (c.falhasConsulta || 0) + 1;
       continue;
     }
     const itens = lerItens(html);

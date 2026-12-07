@@ -51,6 +51,8 @@ test('entrada principal coleta offline no modo Notion sem snapshot e preserva te
   const rodada = JSON.parse(fs.readFileSync(path.join(dados, arqRodada)));
   assert.deepEqual(rodada.titulosDescartadosForaDaArea, { 'Cargo fora da área': 1 });
   assert.equal(rodada.reaparecimentos.length >= 1, true);
+  assert.deepEqual(rodada.estadoFontes, [{ fonte: 'Fixture offline', lidas: 3, estado: 'lida' }]);
+  assert.deepEqual(rodada.avisosFontes, []);
   assert.match(rodada.reaparecimentos[0].aviso, /90 dias.*historico.json/);
   const memoria = JSON.parse(fs.readFileSync(path.join(dados, 'historico.json')));
   assert.equal(memoria.preservado, true); assert.equal(memoria.vagas.antiga.preservado, 7); assert.equal(memoria.vagas.antiga.fonte, 'Fonte anterior');

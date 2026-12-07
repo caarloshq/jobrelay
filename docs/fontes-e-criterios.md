@@ -8,8 +8,9 @@ Detalhes para consultar depois da configuração.
 |---|---|---|
 | **LinkedIn**, pela Apify | O Actor `curious_coder/linkedin-jobs-scraper` faz a busca que você configura (cargo, país, remoto, últimos 7 dias) e devolve as vagas com descrição completa | A fonte que mais rende. Numa medição real, 35 de 37 vagas aprovadas numa rodada vieram só dela |
 | **Gupy, Remotar, InHire, Vagas Remotas, Coluna Tech** | Portais brasileiros com API pública | Volume nacional, com descrição na maioria |
-| **Vagas UX** | Board só de UX e design, remoto | Só entra pra quem é de design |
-| **Greenhouse, Ashby, Workable, SmartRecruiters** | ATS consultados empresa a empresa, pela lista em `local/config/empresas-ats.json` | Vaga direto na fonte, antes de aparecer em agregador |
+| **Trampos, Authentic Jobs, Dribbble Jobs** | Listagens públicas dos próprios sites | Cargo e empresa; o Dribbble só entra pra quem é de design |
+| **Himalayas, Jobicy, RemoteOK** | Portais internacionais de trabalho remoto | Vagas com a descrição publicada pelo portal |
+| **Greenhouse, Ashby, Workable, Lever** | ATS consultados empresa a empresa, pela lista em `local/config/empresas-ats.json` | Vaga direto na fonte, antes de aparecer em agregador |
 | **Arc, UX Remote Talent** | Boards internacionais de remoto | Vaga de fora que aceita candidato da América Latina |
 | **Busca `site:`** | Consulta ao Google ou DuckDuckGo pelos termos de `local/config/dorks.json`, só quando as outras vêm fracas | O que a API do portal não devolve |
 

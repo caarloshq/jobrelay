@@ -34,6 +34,7 @@ export async function coletar() {
 
   c.consultadas++;
   const posts = await buscar(`${API}?per_page=100&_fields=id,date,modified,link,title,content`, { tentativas: 2 });
+  if (!Array.isArray(posts)) { c.falhas++; c.falhasConsulta = 1; }
   const lista = Array.isArray(posts) ? posts : [];
   c.brutas = lista.length;
 

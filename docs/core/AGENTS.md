@@ -64,7 +64,7 @@ registrar('inhire:0d1db9fd-...', { nota: 30, resumo: '...', gaps: '...' });
 
 | Camada | O quê |
 |---|---|
-| 1 | API de 8 fontes: Gupy, Remotar, InHire, Vagas Remotas, Coluna Tech, Vagas UX, Arc, UX Remote Talent |
+| 1 | API de 7 fontes: Gupy, Remotar, InHire, Vagas Remotas, Coluna Tech, Arc, UX Remote Talent |
 | 2 | Busca `site:` em 6 domínios de ATS — ver a seção própria abaixo, tem armadilha |
 | 3 | Portão de vida: campo `"status"` no HTML. `published` = viva; `frozen` e `closed` = morta |
 | 4 | LinkedIn pela Task do Apify. Sem scraping próprio: dispara, espera, baixa o dataset, normaliza |

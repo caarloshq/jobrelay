@@ -57,7 +57,7 @@ function paraVaga(j) {
 }
 
 export async function coletar() {
-  const c = novoContador(NOME);
+  const c = { ...novoContador(NOME), buscaPorTermo: true };
   const vistos = new Map();
 
   // A busca da Remotar e fuzzy (devolveu engenheiro Ruby para "product designer"),
@@ -66,7 +66,8 @@ export async function coletar() {
     c.consultadas++;
     for (let pagina = 1; pagina <= 4; pagina++) {
       const json = await buscar(`${API}?search=${encodeURIComponent(termo)}&page=${pagina}`);
-      const dados = json?.data || [];
+      if (!Array.isArray(json?.data)) { c.falhas++; c.erro = `pagina ${termo}@${pagina}: resposta sem lista de vagas`; break; }
+      const dados = json.data;
       for (const j of dados) if (!vistos.has(j.id)) vistos.set(j.id, paraVaga(j));
       c.brutas += dados.length;
       const ultima = json?.meta?.last_page ?? pagina;

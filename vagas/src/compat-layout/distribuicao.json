@@ -1,6 +1,6 @@
 {
   "contrato": 1,
-  "payloadSha256": "2e94e2d1d47e01f5f7c0413040429c626e48e1ef5fa30e11119232a56335b161",
+  "payloadSha256": "1bd89221c1fdd661156dcce623827c99f3404145574137faaa8eefdc3c9ed8e6",
   "arquivos": [
     {
       "path": ".agents/skills/aplicar/SKILL.md",
@@ -54,7 +54,7 @@
     },
     {
       "path": "AGENTS.md",
-      "sha256": "c963071f145e543a5b016f3f8884deb72c33c82df90284462c07115210a8f040",
+      "sha256": "3f39380becc0ffa65d59c78c4beba9837dac3ae978545d329dc88462ec74495b",
       "mode": "0o644"
     },
     {
@@ -94,7 +94,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "af0284d7412c9a11db6744d130d50e42bc78ade0fd26c9062ac2e3a88535fd12",
+      "sha256": "c2f8da625e63ed37af474e3d97c7a0f1383bf06b2983889c6610c2a2b9fdcebe",
       "mode": "0o644"
     },
     {
@@ -204,7 +204,7 @@
     },
     {
       "path": "docs/CREDITOS.md",
-      "sha256": "1890ad718503d4e8cb4961aa8d619f31bdb0853d9187136ac92cb7bcae661b86",
+      "sha256": "e2413f252c0a39a50fd088925ec687b90454e2dd63d228cc9177c3b6ed4b9566",
       "mode": "0o644"
     },
     {
@@ -214,17 +214,17 @@
     },
     {
       "path": "docs/atualizacao.md",
-      "sha256": "b6f57c2b13319983f632e84024d2cd7754dd1a554696c9a97cc3ee21dbe9f4e2",
+      "sha256": "92404fd12e0b53e7d7757bdfafb3af6ab59d4966a2aed5966614dd8a01f87abe",
       "mode": "0o644"
     },
     {
       "path": "docs/configuracao-tecnica.md",
-      "sha256": "3708977c1b23aae9305c1abb4109a163287dc5b86ac39d62f416ea0589d96376",
+      "sha256": "f1d5189057abe2dca18c69fbc91137fa8c20126539e7544daa566b6180e04e36",
       "mode": "0o644"
     },
     {
       "path": "docs/fontes-e-criterios.md",
-      "sha256": "8bd07bd0c32da47e9c482f2fe32d4b94775bda94fe7cdd6d3bea1785952d94dd",
+      "sha256": "a7839e06b135e5f17638cdaab3994fbb7387a119c8e6a408cf6ae896f465e963",
       "mode": "0o644"
     },
     {
@@ -249,7 +249,7 @@
     },
     {
       "path": "docs/instalar-com-agente.md",
-      "sha256": "bb5e3017fe449c3ff9dc94c7332dddc13283c12eba66cb4c14e3d56ee68ec75a",
+      "sha256": "4ae9873eea8195f35a943e2559661b3cfc29c0b47cea8f6b6d0269b186f0ae3e",
       "mode": "0o644"
     },
     {
@@ -279,7 +279,7 @@
     },
     {
       "path": "docs/navegador.md",
-      "sha256": "4c3ca439bc5fc1bcabe936ac6e1b098cf6fed0104d3f5831f383ae60a7b5dc30",
+      "sha256": "d357e97424a165252fc701bc54aaf417d931c8934dd4740db3fa70f8c14f840a",
       "mode": "0o644"
     },
     {
@@ -704,7 +704,7 @@
     },
     {
       "path": "vagas/package.json",
-      "sha256": "6a07e742411e7b0cf83454a451ae0fb7d50680c5e62b8268a1613e4eb4f5c114",
+      "sha256": "bf4f9147bc8eeea80c10f0e6769d6c4cc0fab31f91996a59387d58def89ec8ab",
       "mode": "0o644"
     },
     {
@@ -944,12 +944,12 @@
     },
     {
       "path": "vagas/src/compat-layout/conteudo.json",
-      "sha256": "2e94e2d1d47e01f5f7c0413040429c626e48e1ef5fa30e11119232a56335b161",
+      "sha256": "1bd89221c1fdd661156dcce623827c99f3404145574137faaa8eefdc3c9ed8e6",
       "mode": "0o644"
     },
     {
       "path": "vagas/src/compat-layout/conteudo.sha256",
-      "sha256": "9ed0113a004d274a6e4fd8950d4ee48ccd7dbd0a7c14185a182f064959f775b7",
+      "sha256": "1bc7a14dd7dadba46b102c1fe0eeb5d89d461f61e951a5404de2d8c2d885dbe6",
       "mode": "0o644"
     },
     {
@@ -1004,7 +1004,7 @@
     },
     {
       "path": "vagas/src/fontes-registro.js",
-      "sha256": "9dda3508ff1b99f7693c1264c28fbc686f029e343f222637513a3a0df2dd93aa",
+      "sha256": "73b12eebbfd05a81a6d63b214de92f49f56ea37d23f3110dd3e7c47fcb272e54",
       "mode": "0o644"
     },
     {
@@ -1269,12 +1269,12 @@
     },
     {
       "path": "vagas/src/fontes/gringas.js",
-      "sha256": "09b387615e475d7d6aa2f4d7e4cae61526ee8b22f9a62757012267ebef086bc9",
+      "sha256": "cfd51e3fe463e73e2fe111968274e242fd58cf69d66e6420604df61fb9e21465",
       "mode": "0o644"
     },
     {
       "path": "vagas/src/fontes/gupy.js",
-      "sha256": "c8924800eaae32a8195cc8ae65230ff01240418b57ec7359a6150aba8be0d2a3",
+      "sha256": "64af0ed56fa45d217504102955cd910f173fcf8c09fff307a862bcb1be8b97f7",
       "mode": "0o644"
     },
     {
@@ -1409,7 +1409,7 @@
     },
     {
       "path": "vagas/src/persistencia.js",
-      "sha256": "30d689d059d58e254cb396e84c7a8ddde03fc795cb8fcc0139710014096c6055",
+      "sha256": "1fbc45101889bf235ac9d84a373e7e5e6659b7db9d86b344990d05a50bc368dd",
       "mode": "0o644"
     },
     {

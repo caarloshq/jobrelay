@@ -477,6 +477,8 @@ export default {
 
     const seen = new Set();
     const out = [];
+    // Busca vazia so vale quando a pagina diz isso; rede e formato inesperado viram falha.
+    let falha = null;
     // Drift-guard counters, aggregated across every page of this entry so one
     // odd page can't trip the warning on its own.
     let guardRows = 0, guardCards = 0, guardLocated = 0;
@@ -494,10 +496,12 @@ export default {
             { redirect: 'error', headers: { 'User-Agent': BROWSER_LIKE_USER_AGENT } },
             RETRY_POLICY,
           ));
-        } catch {
+        } catch (e) {
+          if (page === 1) falha ||= `builtin: ${e?.message || e}`;
           break; // network/HTTP error (e.g. past the last page) — stop this base
         }
         const jobs = parseListPage(html);
+        if (page === 1 && !jobs.length && !/No job results/i.test(html)) falha ||= 'builtin: pagina sem a lista de vagas conhecida';
         guardRows += jobs.length;
         for (const j of jobs) {
           if (j.company || j.location) guardCards++;
@@ -529,6 +533,8 @@ export default {
       }
     }
 
+    if (falha && !out.length) throw new Error(falha);
+    if (falha) out.parcial = falha;
     return out;
   },
 };

@@ -31,9 +31,14 @@
     { "provedor": "greenhouse", "org": "ebanx", "nome": "EBANX" },
     { "provedor": "greenhouse", "org": "dbtlabs", "nome": "dbt Labs" },
     { "provedor": "greenhouse", "org": "sourcegraph", "nome": "Sourcegraph" },
-    { "provedor": "workable", "org": "rippling" },
-    { "provedor": "workable", "org": "swile" },
-    { "provedor": "smartrecruiters", "org": "Ubisoft" },
-    { "provedor": "smartrecruiters", "org": "Visa" }
+    { "provedor": "workable", "org": "pavago" },
+    { "provedor": "workable", "org": "hire-overseas" },
+    { "provedor": "workable", "org": "workana-premium" },
+    { "provedor": "workable", "org": "recargapay" },
+    { "provedor": "workable", "org": "neowork" },
+    { "provedor": "lever", "org": "ciandt", "nome": "CI&T" },
+    { "provedor": "lever", "org": "tryjeeves", "nome": "Jeeves" },
+    { "provedor": "lever", "org": "flashapp", "nome": "Flash" },
+    { "provedor": "lever", "org": "metabase", "nome": "Metabase" }
   ]
 }

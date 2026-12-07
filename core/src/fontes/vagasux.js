@@ -104,6 +104,13 @@ export async function coletar() {
       c.falhas++;
       continue;
     }
+    if (!html) { c.falhas++; c.erro ||= 'a pagina de vagas nao foi encontrada'; continue; }
+    // O site trocou de estrutura em 2026. Pagina sem a lista conhecida e falha da leitura, nao falta de vaga.
+    if (!String(html || '').includes('notion-collection-list')) {
+      c.falhas++;
+      c.erro = 'a pagina nao traz mais a lista de vagas conhecida';
+      continue;
+    }
     const itens = lerItens(html);
     c.brutas += itens.length;
 

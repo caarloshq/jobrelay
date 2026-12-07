@@ -191,6 +191,42 @@ export function lerConfirmacao(args = []) {
   return { aceita: true, tag: args[1], tagSha: args[3], ...(args[5] ? { assetSha256: args[5] } : {}) };
 }
 
+async function conferirZipRecemExtraido(projeto, release, fetchImpl) {
+  const manifesto = 'vagas/src/compat-layout/conteudo.json';
+  const local = path.join(projeto, manifesto);
+  seguroNoDisco(local, 'arquivo');
+  if (!fs.existsSync(local)) return false;
+  const rota = `${API}/contents/vagas/src/compat-layout/conteudo.sha256?ref=${release.tagSha}`;
+  const metadado = await respostaJson(rota, fetchImpl);
+  if (metadado.encoding !== 'base64' || typeof metadado.content !== 'string') falhar('ZIP_MANIFESTO_INVALIDO');
+  const esperado = Buffer.from(metadado.content, 'base64').toString('utf8').trim();
+  const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
+  const bytes = fs.readFileSync(local);
+  if (!/^[a-f0-9]{64}$/.test(esperado) || hash(bytes) !== esperado) falhar('CODIGO_LOCAL_MODIFICADO');
+  const payload = JSON.parse(bytes);
+  if (payload.contrato !== 1 || `v${payload.versao}` !== release.tag || !Array.isArray(payload.arquivos) || !payload.arquivos.length) falhar('ZIP_MANIFESTO_INVALIDO');
+  const canonicos = new Map(payload.arquivos.map(e => [e.nome.toLowerCase(), e.nome]));
+  const legados = payload.legados.filter(e => {
+    if (proteger(e.nome)) return false;
+    const canonico = canonicos.get(e.nome.toLowerCase());
+    if (!canonico || canonico === e.nome) return !canonico;
+    // Em volumes sem distinção de caixa, Skills e skills podem ser o mesmo arquivo.
+    const antigo = path.join(projeto, e.nome);
+    const novo = path.join(projeto, canonico);
+    seguroNoDisco(antigo, 'arquivo'); seguroNoDisco(novo, 'arquivo');
+    if (!fs.existsSync(antigo) || !fs.existsSync(novo)) return true;
+    const a = fs.statSync(antigo), b = fs.statSync(novo);
+    return a.dev !== b.dev || a.ino !== b.ino;
+  });
+  for (const e of [...payload.arquivos, ...legados]) {
+    const arquivo = path.resolve(projeto, e.nome);
+    if (!arquivo.startsWith(projeto + path.sep)) falhar('ZIP_MANIFESTO_INVALIDO');
+    seguroNoDisco(arquivo, 'arquivo');
+    if (!fs.existsSync(arquivo) || hash(fs.readFileSync(arquivo)) !== e.sha256) falhar('CODIGO_LOCAL_MODIFICADO');
+  }
+  return true;
+}
+
 async function atualizarInterno({ raiz, fetchImpl = globalThis.fetch, consultarRelease = null, obterTag = null, aplicarMerge = null, confirmacao = null, antesGravarZip = null } = {}) {
   if (typeof raiz !== 'string' || !path.isAbsolute(raiz)) throw new TypeError('raiz absoluta obrigatória');
   // A injeção da aplicação serve apenas às fixtures offline, junto com release
@@ -242,6 +278,12 @@ async function atualizarInterno({ raiz, fetchImpl = globalThis.fetch, consultarR
         if (`v${pacote.version}` === release.tag && instalado.tag === release.tag && instalado.tagSha === release.tagSha && instalado.assetSha256 === release.assetSha256) {
           resultado = { status: 'sem_atualizacao', tipoInstalacao, tag: release.tag }; return resultado;
         }
+      }
+      // O ZIP recém-extraído ainda não tem histórico de atualizações.
+      if (!fs.existsSync(registroPath) && `v${pacote.version}` === release.tag &&
+          await conferirZipRecemExtraido(projeto, release, fetchImpl)) {
+        resultado = { status: 'sem_atualizacao', tag: release.tag, tagSha: release.tagSha, tipoInstalacao };
+        return resultado;
       }
       if (`v${pacote.version}` !== release.tag) validarVersaoMaisNova(`v${pacote.version}`, release.tag);
       if (!/^[a-f0-9]{64}$/.test(release.assetSha256 || '') || release.assetUrl !== `${REPO_PUBLICO}/releases/download/${release.tag}/jobrelay.zip`) falhar('ASSET_NAO_VERIFICAVEL');

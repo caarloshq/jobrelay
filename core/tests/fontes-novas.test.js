@@ -24,7 +24,7 @@ test('Greenhouse continua disponível junto de Lever', () => {
   assert.equal(PROVEDORES.greenhouse.normalizar({id:2,title:'PO',content:'<p>Backlog</p>',location:{name:'Brazil'}} ,'example').descricao,'Backlog');
 });
 test('portais extraem links reais sem inventar remoto, salário ou empresa', () => {
-  for (const [id,url] of [['vanhack','https://app.vanhack.com/job/12034'],['trampos','https://trampos.co/oportunidades/774928-product-owner'],['dribbble','https://dribbble.com/jobs/309878-designer'],['wellfound','https://wellfound.com/jobs/123456-product-owner']]) {
+  for (const [id,url] of [['vanhack','https://app.vanhack.com/job/12034'],['trampos','https://trampos.co/oportunidades/774928-product-owner'],['wellfound','https://wellfound.com/jobs/123456-product-owner']]) {
     const [v] = lerPagina(`<a href="${url}">Product Owner</a>`,id);
     assert.equal(v.link,url);assert.equal(v.remoto,null);assert.equal(v.salarioBruto,null);assert.equal(v.empresa,null);assert.equal(v.validada,false);assert.equal(v.descricaoPendente,true);
   }
@@ -36,14 +36,14 @@ test('JSON-LD preserva descrição e modalidade explícita, sem inferir Brasil',
 test('portais não seguem links externos, credenciais ou apply_now',()=>{
  assert.equal(lerPagina('<a href="https://dribbble.com/jobs/1-test/apply_now">Apply</a><a href="https://evil.test/jobs/1-test">Product Owner</a><a href="https://secret@dribbble.com/jobs/1-test">Product Owner</a>','dribbble').length,0);
 });
-test('403 não vira sucesso vazio; Authentic Jobs fica assistida; PO não consulta Dribbble',async()=>{
+test('403 não vira sucesso vazio; PO não consulta Dribbble',async()=>{
  let chamadas=0;
  const r=await coletarPortais([{id:'dribbble',enabled:true},{id:'wellfound',enabled:true},{id:'authenticjobs',enabled:true}],{incluirDesign:false,fetchImpl:async()=>{chamadas++;return {ok:false,status:403};}});
- assert.equal(chamadas,1);assert.equal(r.contador.falhas,1);assert.equal(r.porFonte.Wellfound.erro,'HTTP 403');assert.equal(r.porFonte['Authentic Jobs'].estado,'assistida');
+ assert.equal(chamadas,2);assert.equal(r.contador.falhas,2);assert.equal(r.porFonte.Wellfound.erro,'HTTP 403');assert.equal(r.porFonte['Authentic Jobs'].erro,'HTTP 403');
 });
 test('HTML sem links fica inconclusivo, não zero vagas confirmado',async()=>{
  const r=await coletarPortais([{id:'vanhack',enabled:true}],{fetchImpl:async()=>({ok:true,headers:new Headers(),text:async()=>'<div id="app"></div>'})});
- assert.equal(r.porFonte.VanHack.estado,'sem_links_verificaveis');
+ assert.equal(r.porFonte.VanHack.estado,'sem_links_verificaveis');assert.equal(r.contador.falhas,1);assert.match(r.porFonte.VanHack.erro,/nenhum item/);
 });
 test('perfil PO usa consultas PO nos providers, não herda designer da config',()=>{
  const fontes=[{provider:'builtin',builtin:{queries:['ux designer']},enabled:true},{provider:'torre',search:'designer',enabled:true},{provider:'wttj',wttj:{queries:['designer']},enabled:true},{provider:'a16z',q:'designer',enabled:true}];

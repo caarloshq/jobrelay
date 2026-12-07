@@ -38,13 +38,6 @@
       "nicho": "configuravel"
     },
     {
-      "id": "vagasux",
-      "nome": "Vagas UX",
-      "modo": "coletor",
-      "arquivo": "src/fontes/vagasux.js",
-      "nicho": "design"
-    },
-    {
       "id": "arc",
       "nome": "Arc",
       "modo": "coletor",
@@ -278,7 +271,7 @@
     {
       "id": "authenticjobs",
       "nome": "Authentic Jobs",
-      "modo": "assistida",
+      "modo": "descoberta_html",
       "arquivo": "src/fontes/portais.js",
       "config": "config/fontes-portais.json"
     },

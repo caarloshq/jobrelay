@@ -30,7 +30,7 @@ describe('portao de vida contra HTML real', opcoes, () => {
   test('vaga viva do Gupy passa pelo portao', async () => {
     // Pega uma vaga ativa do portal em tempo real, para o teste nao depender
     // de um id que morre e transforma este teste em falso negativo.
-    const json = await buscar('https://employability-portal.gupy.io/api/v1/jobs?jobName=Designer&offset=0&limit=8');
+    const json = await buscar('https://portal.gupy.io/api/job-search/jobs?jobName=Designer&offset=0&limit=8');
     const viva = (json?.data || []).find((j) => /gupy\.io/.test(j.jobUrl || ''));
     assert.ok(viva, 'o portal devia devolver ao menos uma vaga');
 
@@ -43,7 +43,7 @@ describe('portao de vida contra HTML real', opcoes, () => {
   test('a string "Inscricoes encerradas" aparece na pagina VIVA tambem', async () => {
     // Este e o teste que impede a armadilha de voltar. Se algum dia ele falhar
     // porque a string sumiu, otimo — mas nunca troque o campo status por ela.
-    const json = await buscar('https://employability-portal.gupy.io/api/v1/jobs?jobName=Designer&offset=0&limit=8');
+    const json = await buscar('https://portal.gupy.io/api/job-search/jobs?jobName=Designer&offset=0&limit=8');
     const viva = (json?.data || []).find((j) => /gupy\.io/.test(j.jobUrl || ''));
     const html = await buscar(viva.jobUrl, { texto: true });
 

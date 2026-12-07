@@ -57,7 +57,7 @@ export function pagaEmDolar(html) {
 }
 
 export async function coletar() {
-  const c = novoContador(NOME);
+  const c = { ...novoContador(NOME), buscaPorTermo: true };
   const vistos = new Map();
 
   for (const termo of palavras.consultas_estreitas) {
@@ -65,6 +65,7 @@ export async function coletar() {
     const url = `${BASE}?feed=job_feed&search_keywords=${encodeURIComponent(termo)}`;
     const xml = await buscar(url, { texto: true, tentativas: 2 });
     const itens = lerRss(xml);
+    if (!/<rss\b/i.test(xml || '') || (!itens.length && /<item\b/i.test(xml))) { c.falhas++; c.erro = `busca ${termo}: resposta sem o feed de vagas`; }
     c.brutas += itens.length;
     for (const i of itens) {
       if (vistos.has(i.guid)) continue;

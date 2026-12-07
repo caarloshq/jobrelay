@@ -46,7 +46,7 @@ def gerar(root,gravar=True):
   elif n.startswith(('vagas/','Skills/','interface/')):
    if n.endswith(('.js','.mjs')):data=facade(n,target,root)
    elif n=='vagas/package.json':
-    pkg=json.loads((root/'core/package.json').read_text());old=json.loads(raw);pkg['dependencies']=old.get('dependencies',{});pkg['devDependencies']=old.get('devDependencies',{});data=(json.dumps(pkg,ensure_ascii=False,indent=2)+'\n').encode()
+    pkg=json.loads((root/'core/package.json').read_text());pkg['scripts']['setup']='node scripts/setup.mjs';old=json.loads(raw);pkg['dependencies']=old.get('dependencies',{});pkg['devDependencies']=old.get('devDependencies',{});data=(json.dumps(pkg,ensure_ascii=False,indent=2)+'\n').encode()
    else:data=raw
   elif (root/n).is_file() and not (root/n).is_symlink():data=(root/n).read_bytes()
   else:data=raw

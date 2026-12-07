@@ -6,7 +6,7 @@ As mensagens humanas têm uma fonte executável: `core/src/mensagens-operacao.js
 
 - Download e instalação: anunciar somente depois de conferir cada etapa. Instalação concluída encaminha para configurar o JobRelay.
 - Onboarding: apresentar a configuração inicial, confirmar que os campos foram salvos e mostrar o resumo real. A pessoa precisa confirmar antes da operação; salvar não ativa essa confirmação.
-- Coleta: anunciar início e usar `resumoColeta` no encerramento, com contagens reais do mesmo lote e gravação conferida. A mudança de linguagem dos envios não remove os números da coleta.
+- Coleta: anunciar início e usar `resumoColeta` no encerramento, com contagens reais do mesmo lote e gravação conferida. A mudança de linguagem dos envios não remove os números da coleta. Antes de fechar, ler `avisosFontes` em `local/data/rodada-AAAA-MM-DD.json` e passar a lista inteira a `resumoColeta` no campo `avisosFontes`, para a pessoa saber qual fonte falhou, foi lida em parte ou respondeu sem nenhuma vaga. Lista vazia não gera aviso. Busca por cargo sem resultado não é falha.
 - Envios: anunciar a passagem pela fila, retomar pendências que possam avançar e seguir nas demais. Usar `resumoAplicacao` e o fechamento da rodada sem contagens ou tabelas de envios. A validação interna mantém os totais e os recibos; não transcrever esses números no chat por outra rota.
 - Pendência pessoal: persistir o motivo antes de comunicar. Uma vaga bloqueada continua pendente e não impede o trabalho nas demais.
 - Recebimento: anunciar inscrição recebida somente com prova real. Mencionar registro atualizado e aba fechada apenas quando cada ação foi conferida.

@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { EventEmitter } from 'node:events';
 import { fileURLToPath } from 'node:url';
-import { executarNavegador, prepararComando, limparAmbiente } from '../src/navegador.js';
+import { executarNavegador, prepararComando, limparAmbiente, detectarChrome } from '../src/navegador.js';
 
 const nodeModerno = Number(process.versions.node.split('.')[0]) >= 22;
 const testBrowser = nodeModerno ? test : test.skip;
@@ -201,4 +201,39 @@ testBrowser('layout novo (core/ + local/) alinha AGENT_BROWSER_SOCKET_DIR ao run
   const plano = prepararComando(['open', 'https://example.test'], { raiz: core, ambiente: { PATH: process.env.PATH, JOBRELAY_CHROME_EXECUTAVEL: chrome }, executar });
   assert.equal(plano.opcoes.env.AGENT_BROWSER_SOCKET_DIR, path.join('..', 'local', 'data', 'navegador', 's'));
   assert.equal(path.resolve(plano.opcoes.cwd, plano.opcoes.env.AGENT_BROWSER_SOCKET_DIR), path.join(plano.controle.runtime, 's'));
+});
+
+const binChrome = app => `${app}/Contents/MacOS/Google Chrome`;
+function buscaMac(presentes, mdfind, cfg = { executavelChrome: null }) {
+  const chamadas = [], vistos = [];
+  const executar = (bin, args, opts) => {
+    chamadas.push(bin); assert.equal(opts.shell, false);
+    if (bin === '/usr/bin/mdfind') { assert.ok(opts.timeout <= 5000); return mdfind(args[0]); }
+    assert.deepEqual(args, ['--version']); return { status: 0, stdout: 'Google Chrome 157.0.0.0' };
+  };
+  const existe = p => { vistos.push(p); return presentes.includes(p); };
+  return { chamadas, vistos, rodar: () => detectarChrome(cfg, { ambiente: { HOME: '/Users/ficticia' }, plataforma: 'darwin', executar, existe }) };
+}
+
+test('Mac: Chrome em outro disco é achado pelo Spotlight, só por caminho absoluto de app', () => {
+  const app = '/Volumes/Outro Disco/Applications/Google Chrome.app';
+  const b = buscaMac([binChrome(app), binChrome('relativo.app'), binChrome('/tmp/pasta')], q => ({ status: 0, stdout: q.includes('com.google.Chrome') ? `relativo.app\n/tmp/pasta\n${app}\n` : '' }));
+  assert.equal(b.rodar().caminho, binChrome(app));
+  assert.deepEqual(b.chamadas, ['/usr/bin/mdfind', binChrome(app)]);
+});
+
+test('Mac: Spotlight ausente, com erro ou lento mantém a mensagem normal', () => {
+  for (const mdfind of [() => { throw new Error('ENOENT'); }, () => ({ status: null, error: new Error('ETIMEDOUT') }), () => ({ status: 1, stdout: '/x/Google Chrome.app' })]) {
+    assert.throws(() => buscaMac([binChrome('/x/Google Chrome.app')], mdfind).rodar(), /Chrome instalado não encontrado/);
+  }
+});
+
+test('Mac: pastas comuns vêm antes do Spotlight, e caminho explícito não tem alternativa', () => {
+  const proibido = () => assert.fail('Spotlight não deveria ser consultado');
+  const casa = binChrome('/Users/ficticia/Applications/Google Chrome.app'), geral = binChrome('/Applications/Google Chrome.app');
+  assert.equal(buscaMac([geral, casa], proibido).rodar().caminho, geral);
+  const b = buscaMac([casa], proibido);
+  assert.equal(b.rodar().caminho, casa);
+  assert.deepEqual(b.vistos, [geral, '/Applications/Chromium.app/Contents/MacOS/Chromium', casa]);
+  assert.throws(() => buscaMac([geral], proibido, { executavelChrome: '/nao/existe' }).rodar(), /explícito não passou/);
 });

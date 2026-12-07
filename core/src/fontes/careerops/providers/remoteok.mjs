@@ -24,7 +24,8 @@ export default {
    */
   async fetch(entry, ctx) {
     // redirect:'error' prevents SSRF via server-side redirects
-    const data = await ctx.fetchJson(FEED_URL, { redirect: 'error' });
+    const tag = /^[a-z-]+$/.test(entry?.tag || '') ? `?tag=${entry.tag}` : '';
+    const data = await ctx.fetchJson(FEED_URL + tag, { redirect: 'error' });
     if (!Array.isArray(data)) {
       throw new Error(`remoteok: unexpected API response — expected a JSON array, got ${data === null ? 'null' : typeof data}`);
     }
@@ -38,6 +39,8 @@ export default {
         url: j.url.trim(),
         company: typeof j.company === 'string' && j.company.trim() ? j.company.trim() : null,
         location: typeof j.location === 'string' ? j.location.trim() : '',
+        ...(Number.isFinite(Number(j.epoch)) && Number(j.epoch) > 0 ? { postedAt: Number(j.epoch) * 1000 } : {}),
+        ...(typeof j.description === 'string' && j.description.trim() ? { description: j.description } : {}),
       }));
   },
 };

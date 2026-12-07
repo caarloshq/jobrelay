@@ -1,5 +1,5 @@
 {
-  "_nota": "Camada 2. A API do Gupy e o employability-portal e ela so lista quem optou pelo portal publico. Vaga que mora so em <empresa>.gupy.io nao aparece. Provado em 2026-07-29: a vaga localiza.gupy.io/jobs/11130005 responde 'Job with ID 11130005 not found' na API do portal.",
+  "_nota": "Camada 2. A API do Gupy e a do portal publico e ela so lista quem optou pelo portal publico. Vaga que mora so em <empresa>.gupy.io nao aparece. Provado em 2026-07-29: a vaga localiza.gupy.io/jobs/11130005 responde 'Job with ID 11130005 not found' na API do portal.",
   "_nota_dominios": "Cada dominio aqui PRECISA de um handler em src/busca/extrair-id.js. Sem ele, scripts/enriquecer.mjs devolve [sem id] e descarta 100% do que o dork achou, gastando uma das 3 consultas da rodada para nada. Em 2026-08-28 entraram cinco dominios novos sem esse handler e sairam no mesmo dia, na revisao: estao em _sites_sem_extrator, esperando o extrator.",
   "sites": [
     "gupy.io",

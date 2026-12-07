@@ -8,9 +8,13 @@ Este caminho é opcional. Recomendamos Node.js 22.23.4 ou mais recente, Python 3
 
 ```bash
 git clone https://github.com/caarloshq/jobrelay.git jobrelay
-cd jobrelay/vagas
+cd jobrelay
+git switch -c instalacao v1.7.1
+cd vagas
 npm run setup
 ```
+
+Para o download oficial, extraia o ZIP e rode `npm run setup` na pasta `jobrelay/vagas`.
 
 A instalação verifica o ambiente e abre o formulário no navegador. Se aparecer um erro, copie a mensagem para o assistente antes de continuar. As dependências e os diagnósticos estão no [guia técnico](configuracao-tecnica.md).
 

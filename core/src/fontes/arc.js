@@ -171,8 +171,9 @@ export async function coletar() {
     let html = null;
     try {
       html = await buscar(`${BASE}/remote-jobs${rota ? "/" + rota : ""}`, { texto: true, tentativas: 2, timeoutMs: 25000 });
+      if (!html) throw new Error('pagina nao encontrada');
     } catch {
-      c.falhas++;
+      c.falhas++; c.falhasConsulta = (c.falhasConsulta || 0) + 1;
       await dormir(PAUSA_MS);
       continue;
     }

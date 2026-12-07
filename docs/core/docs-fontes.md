@@ -1,6 +1,6 @@
 # Fontes de vagas: configuração e paridade
 
-O catálogo em `config/catalogo-fontes.json` registra **42 capacidades**: 10 coletores, 5 APIs por empresa, 20 providers internacionais, 4 descobertas por HTML, 1 busca assistida e 2 importações opcionais. Esse número não representa 42 fontes ativas, acessíveis ou validadas ao vivo. Uma fonte pode exigir configuração, estar desativada, não servir ao perfil ou recusar a requisição.
+O catálogo em `config/catalogo-fontes.json` registra **41 capacidades**: 9 coletores, 5 APIs por empresa, 20 providers internacionais, 5 descobertas em páginas públicas e 2 importações opcionais. Esse número não representa 41 fontes ativas, acessíveis ou validadas ao vivo. Uma fonte pode exigir configuração, estar desativada, não servir ao perfil ou recusar a requisição.
 
 `src/fontes-registro.js` reúne os módulos usados pela rodada. Os critérios continuam em `config/perfil.json` e `config/palavras-chave.json`; ter o mesmo código de fontes em duas instalações não exige ter o mesmo currículo, profissão, salário ou lista de empresas.
 
@@ -28,17 +28,16 @@ A comparação verifica as capacidades do catálogo e hashes dos módulos compar
 | Grupo | Fontes | Comportamento |
 |---|---|---|
 | Coletores locais | Gupy, Remotar, InHire, Vagas Remotas, Coluna Tech | Módulos próprios, sujeitos aos dados publicados e aos filtros do projeto. |
-| Nichos de design | Vagas UX, Arc, UX Remote Talent, UX Jobs | O registro inclui esses módulos quando `cargo_alvo` indica design/UX/UI. Com cargo vazio, usa os títulos aceitos para essa decisão. |
+| Nichos de design | Arc, UX Remote Talent, UX Jobs | O registro inclui esses módulos quando `cargo_alvo` indica design/UX/UI. Com cargo vazio, usa os títulos aceitos para essa decisão. |
 | LinkedIn | LinkedIn via Apify | Fluxo existente e separado das novas importações. Pode iniciar Actor/Task e consumir créditos quando configurado; não execute uma rodada só para testar o catálogo. |
 | APIs por empresa | Greenhouse, Lever, Ashby, Workable, SmartRecruiters | Exigem empresas e seus identificadores em `config/empresas-ats.json`. Não pesquisam todas as empresas do serviço. |
 | Providers internacionais | 20 entradas em `config/fontes-gringas.json` | Código do career-ops com adaptador local para títulos e elegibilidade regional. Cada provider tem seu formato e suas limitações. |
-| HTML público | VanHack, Trampos, Dribbble Jobs, Wellfound | Leitura direta de uma listagem pública, procurando links e `JobPosting` disponíveis no HTML. Não é varredura completa nem navegador com JavaScript. |
-| Assistida | Authentic Jobs | Só registra a necessidade de conferir no navegador. Não há coletor direto comprovado ou automação de busca para esta entrada. |
+| Páginas públicas | VanHack, Trampos, Dribbble Jobs, Wellfound, Authentic Jobs | Leitura direta da listagem pública. O Trampos usa a lista em JSON do próprio site, com os termos de `consultas_amplas`; o Authentic Jobs usa o feed RSS oficial. Não é varredura completa nem navegador com JavaScript. |
 | Importação opcional | Indeed, Glassdoor | Desativadas por padrão. Leem JSON local autorizado ou dataset Apify já existente; não são scrapers nativos desses sites. |
 
 ### Portais públicos
 
-As entradas ficam em `config/fontes-portais.json`, com `id` e `enabled`. Dribbble Jobs só participa quando o perfil é de design. VanHack, Trampos e Wellfound não têm essa restrição de nicho.
+As entradas ficam em `config/fontes-portais.json`, com `id` e `enabled`. Dribbble Jobs só participa quando o perfil é de design. As outras quatro não têm essa restrição de nicho. Com mercado nacional, só o Trampos participa; com mercado internacional, participam os outros. Sem termos de busca, o Trampos não é consultado.
 
 A descoberta considera apenas links do domínio e do formato de vaga previstos pelo respectivo portal. Usa descrições e outros atributos quando há dados estruturados; sem descrição, marca leitura pendente. Os anúncios encontrados permanecem sem validação de disponibilidade e exigem conferência de região e do anúncio original antes da candidatura.
 
@@ -46,7 +45,7 @@ HTTP 403, falhas, limites ou redirecionamentos recusados aparecem como indisponi
 
 ### Lever e outras ATS
 
-Lever já tem implementação de API por empresa em `src/fontes/ats.js`, mas a configuração distribuída nesta integração não contém empresa Lever. Sem uma entrada, essa capacidade não faz consultas a organizações Lever.
+A lista distribuída com instalações novas traz empresas em Greenhouse, Ashby, Workable e Lever. SmartRecruiters continua disponível, sem empresa cadastrada por padrão. A atualização preserva a lista de empresas de quem já usa o JobRelay.
 
 Acrescente uma empresa real somente após confirmar o identificador do seu quadro. O formato abaixo é ilustrativo; `slug-confirmado-da-empresa` não é um quadro testado e não deve ser copiado literalmente:
 
@@ -60,7 +59,9 @@ Inclua a entrada em `empresas`, preservando as demais. Um identificador incorret
 
 As 20 capacidades do catálogo são Built In, Remotli, We Work Remotely, Jobicy, Torre, RemoteOK, Crypto Jobs, Remotive, Working Nomads, NoDesk, Jobspresso, Himalayas, Get on Board, Landing.jobs, Hacker News Who is hiring, Welcome to the Jungle, a16z Speedrun, 4 Day Week, The Muse e Generalist World.
 
-`enabled` decide quais entradas de `config/fontes-gringas.json` participam. O adaptador usa até cinco termos de `consultas_estreitas` de `palavras-chave.json` nos providers que aceitam consultas. Quando não há essa lista, usa as chaves de `titulo_aceito`. Providers de feed amplo podem buscar o feed e filtrar localmente; não se deve afirmar que todos executam pesquisa por palavra no site.
+Torre fica fora da rodada: o endereço antigo recusa a busca e o `robots.txt` do site proíbe o novo. O Himalayas busca pelos termos do perfil com filtro de Brasil, até cinco páginas por termo. Jobicy e RemoteOK usam o recorte de design do próprio portal quando todos os termos são de design. Busca por cargo com resposta válida e vazia aparece como "sem vagas para seus termos". Formato inesperado, ou portal que entrega a lista inteira e vem vazio, aparece como falha, para conferir se o site mudou. Nas páginas de empresas, resposta válida sem vagas aparece como "sem vagas abertas". Nas fontes lidas por várias páginas, o aviso sai quando mais de 10% das consultas falham, ou quando mais de 10% dos anúncios da InHire não abrem; falhas isoladas ficam só no contador. Empresa que não existe mais no endereço cadastrado só conta como falha quando isso atinge mais da metade das empresas do mesmo serviço. Descrição que não abriu deixa a vaga com leitura pendente, sem aviso de fonte. O estado de cada portal fica em `estadoFontes`, no registro da rodada.
+
+`enabled` decide quais das demais entradas de `config/fontes-gringas.json` participam. O adaptador usa até cinco termos de `consultas_estreitas` de `palavras-chave.json` nos providers que aceitam consultas. Quando não há essa lista, usa as chaves de `titulo_aceito`. Providers de feed amplo podem buscar o feed e filtrar localmente; não se deve afirmar que todos executam pesquisa por palavra no site.
 
 A elegibilidade regional segue o filtro local, atualmente orientado a Brasil/LATAM. Uma pessoa fora dessa região precisa rever os critérios de localização; selecionar mercado internacional não reescreve automaticamente essa regra.
 

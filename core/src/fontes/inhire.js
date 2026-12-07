@@ -66,23 +66,26 @@ async function emLotes(itens, tamanho, fn) {
 }
 
 export async function coletar() {
-  const c = novoContador(NOME);
+  const c = { ...novoContador(NOME), falhasConsulta: 0, detalhes: 0, falhasDetalhe: 0 };
   const alvos = tenants.filter((t) => (t.vagas ?? 0) > 0);
 
   const listagens = await emLotes(alvos, 12, async (t) => {
     c.consultadas++;
     try {
       const json = await buscar(`${API}/pages`, { headers: { ...HEADERS, 'X-Tenant': t.slug }, tentativas: 2, timeoutMs: 15000 });
-      const itens = Array.isArray(json?.jobsPage) ? json.jobsPage : [];
+      if (!Array.isArray(json?.jobsPage)) throw new Error('resposta sem lista de vagas');
+      const itens = json.jobsPage;
       c.brutas += itens.length;
       return itens.filter((j) => interessa(j.displayName)).map((j) => ({ tenant: t, job: j }));
     } catch {
+      c.falhasConsulta++;
       c.falhas++; // 486 tenants: falha pontual e normal, mas tem que aparecer no relatorio
       return [];
     }
   });
 
   const candidatas = listagens.flat();
+  c.detalhes = candidatas.length;
 
   const vagas = await emLotes(candidatas, 8, async ({ tenant, job }) => {
     try {
@@ -115,7 +118,7 @@ export async function coletar() {
         validada: true,
       };
     } catch {
-      c.falhas++;
+      c.falhas++; c.falhasDetalhe++;
       return null;
     }
   });

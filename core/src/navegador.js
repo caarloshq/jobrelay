@@ -75,15 +75,31 @@ function politica(raiz) {
   catch { return null; }
 }
 
-export function detectarChrome(cfg, { ambiente = process.env, plataforma = process.platform, executar = spawnSync } = {}) {
+const APPS_MAC = [['Google Chrome', 'com.google.Chrome'], ['Chromium', 'org.chromium.Chromium']];
+// O app pode morar em outro disco. O Spotlight só é consultado quando as pastas comuns não resolvem.
+function* candidatosMac(ambiente, executar) {
+  const binario = (app, nome) => path.join(app, 'Contents', 'MacOS', nome);
+  const pastas = ['/Applications', ...(path.isAbsolute(ambiente.HOME || '') ? [path.join(ambiente.HOME, 'Applications')] : [])];
+  for (const pasta of pastas) for (const [nome] of APPS_MAC) yield binario(path.join(pasta, `${nome}.app`), nome);
+  for (const [nome, id] of APPS_MAC) {
+    let saida = '';
+    try {
+      const r = executar('/usr/bin/mdfind', [`kMDItemCFBundleIdentifier == '${id}'`], { encoding: 'utf8', timeout: 3000, env: limparAmbiente(ambiente), shell: false });
+      if (r?.status === 0) saida = String(r.stdout || '');
+    } catch { /* Sem Spotlight, vale a mensagem normal de Chrome não encontrado. */ }
+    for (const app of saida.split('\n')) if (path.isAbsolute(app) && app.endsWith('.app')) yield binario(app, nome);
+  }
+}
+
+export function detectarChrome(cfg, { ambiente = process.env, plataforma = process.platform, executar = spawnSync, existe = fs.existsSync } = {}) {
   const explicito = ambiente.JOBRELAY_CHROME_EXECUTAVEL || cfg.executavelChrome;
   if (explicito && !path.isAbsolute(explicito)) erro('O executável Chrome explícito precisa ser um caminho absoluto.');
   let candidatos = explicito ? [explicito] : [];
-  if (!explicito && plataforma === 'darwin') candidatos = ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Chromium.app/Contents/MacOS/Chromium'];
+  if (!explicito && plataforma === 'darwin') candidatos = candidatosMac(ambiente, executar);
   if (!explicito && plataforma === 'linux') candidatos = (ambiente.PATH || '').split(path.delimiter).filter(Boolean).flatMap(p => ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'].map(n => path.resolve(p, n)));
   if (!explicito && plataforma === 'win32') candidatos = [ambiente.PROGRAMFILES, ambiente['PROGRAMFILES(X86)'], ambiente.LOCALAPPDATA].filter(Boolean).map(p => path.join(p, 'Google', 'Chrome', 'Application', 'chrome.exe'));
   for (const candidato of candidatos) {
-    if (!fs.existsSync(candidato)) continue;
+    if (!existe(candidato)) continue;
     const resultado = executar(candidato, ['--version'], { encoding: 'utf8', timeout: 10000, env: limparAmbiente(ambiente), shell: false });
     const versao = `${resultado.stdout || ''} ${resultado.stderr || ''}`.trim();
     if (resultado.status === 0 && /(?:Google Chrome|Chromium|Chrome for Testing)\s+\d+\./i.test(versao)) return { caminho: candidato, versao };
