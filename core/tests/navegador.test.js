@@ -187,3 +187,18 @@ testBrowser('lock de atualização criado durante pré-checagem impede iniciar a
   assert.equal(f.chamadas.length, 0);
   assert.equal(fs.existsSync(path.join(f.raiz, 'data/navegador/.comando.lock')), false);
 });
+
+testBrowser('layout novo (core/ + local/) alinha AGENT_BROWSER_SOCKET_DIR ao runtime privado local/data/navegador/s', t => {
+  const repo = fs.mkdtempSync(path.join(base, 'layout-novo-'));
+  t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
+  const core = path.join(repo, 'core');
+  for (const dir of ['core/node_modules/agent-browser/bin', 'local/config', 'local/data']) fs.mkdirSync(path.join(repo, dir), { recursive: true });
+  fs.writeFileSync(path.join(core, 'package.json'), '{"name":"jobrelay","version":"1.6.0"}');
+  fs.writeFileSync(path.join(core, 'node_modules/agent-browser/package.json'), '{"version":"0.42.0"}');
+  fs.writeFileSync(path.join(repo, 'local/data/politica-autonomia.json'), JSON.stringify({ modoCandidatura: 'chrome_assistido' }));
+  const chrome = path.join(repo, 'chrome-ficticio'); fs.writeFileSync(chrome, 'fixture');
+  const executar = (bin) => ({ status: 0, stdout: bin === process.execPath ? 'agent-browser 0.42.0' : 'Google Chrome 157.0.0.0', stderr: '' });
+  const plano = prepararComando(['open', 'https://example.test'], { raiz: core, ambiente: { PATH: process.env.PATH, JOBRELAY_CHROME_EXECUTAVEL: chrome }, executar });
+  assert.equal(plano.opcoes.env.AGENT_BROWSER_SOCKET_DIR, path.join('..', 'local', 'data', 'navegador', 's'));
+  assert.equal(path.resolve(plano.opcoes.cwd, plano.opcoes.env.AGENT_BROWSER_SOCKET_DIR), path.join(plano.controle.runtime, 's'));
+});

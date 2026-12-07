@@ -51,7 +51,7 @@ function diretoriosPrivados(raiz) {
   if (estadoConfig && fs.readFileSync(confiavel, 'utf8') !== '{}\n') erro('A configuração confiável do runtime mudou. Confira o arquivo antes de continuar.');
   if (!estadoConfig) fs.writeFileSync(confiavel, '{}\n', { mode: 0o600, flag: 'wx' });
   fs.chmodSync(confiavel, 0o600);
-  return { runtime, perfil: path.join(runtime, 'perfil'), socket: 'data/navegador/s', tmp: path.join(runtime, 'tmp'), confiavel };
+  return { runtime, perfil: path.join(runtime, 'perfil'), socket: path.relative(raiz, path.join(runtime, 's')), tmp: path.join(runtime, 'tmp'), confiavel };
 }
 
 function configuracao(raiz) {

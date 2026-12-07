@@ -1,6 +1,6 @@
 {
   "contrato": 1,
-  "payloadSha256": "f496a831b28421b75b18b0ac14fa388b2c26ae118058eb24392cefb364d148ee",
+  "payloadSha256": "2e94e2d1d47e01f5f7c0413040429c626e48e1ef5fa30e11119232a56335b161",
   "arquivos": [
     {
       "path": ".agents/skills/aplicar/SKILL.md",
@@ -944,12 +944,12 @@
     },
     {
       "path": "vagas/src/compat-layout/conteudo.json",
-      "sha256": "f496a831b28421b75b18b0ac14fa388b2c26ae118058eb24392cefb364d148ee",
+      "sha256": "2e94e2d1d47e01f5f7c0413040429c626e48e1ef5fa30e11119232a56335b161",
       "mode": "0o644"
     },
     {
       "path": "vagas/src/compat-layout/conteudo.sha256",
-      "sha256": "53c2f6b26479efab561ce4bb2e777ce7d1af1c08f39486fde2be4ef3ba0543e9",
+      "sha256": "9ed0113a004d274a6e4fd8950d4ee48ccd7dbd0a7c14185a182f064959f775b7",
       "mode": "0o644"
     },
     {

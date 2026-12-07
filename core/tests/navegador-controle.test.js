@@ -509,3 +509,30 @@ testBrowser('guard direto recusa atualização iniciada entre checagem e sondage
   assert.equal(f.acoes.length, 0); assert.equal(f.leituras.length, 0);
   assert.equal(fs.existsSync(path.join(f.dir, 'controlador.lock')), false);
 });
+
+testBrowser('reconectar no layout novo (core/ + local/) usa ../local/data/navegador/r como socket relativo', async t => {
+  const repo = fs.mkdtempSync(path.join(testes, 'layout-novo-'));
+  t.after(() => fs.rmSync(repo, { recursive: true, force: true }));
+  const core = path.join(repo, 'core');
+  for (const dir of ['core/node_modules/agent-browser/bin', 'local/config', 'local/data']) fs.mkdirSync(path.join(repo, dir), { recursive: true });
+  fs.writeFileSync(path.join(core, 'package.json'), '{"name":"jobrelay","version":"1.6.0"}');
+  fs.writeFileSync(path.join(core, 'node_modules/agent-browser/package.json'), '{"version":"0.42.0"}');
+  fs.writeFileSync(path.join(repo, 'local/data/politica-autonomia.json'), JSON.stringify({ modoCandidatura: 'chrome_assistido' }));
+  const chrome = path.join(repo, 'chrome-teste'); fs.writeFileSync(chrome, '', { mode: 0o700 });
+  const executar = (exe) => ({ status: 0, stdout: exe === chrome ? 'Google Chrome 157.0.8103.40\n' : 'agent-browser 0.42.0\n', stderr: '' });
+  const plano = prepararComando(['open', 'https://example.test'], { raiz: core, ambiente: { PATH: process.env.PATH, JOBRELAY_CHROME_EXECUTAVEL: chrome }, executar });
+  const dir = path.join(plano.controle.runtime, 'controle');
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
+  fs.writeFileSync(path.join(dir, 'checkpoint.json'), JSON.stringify({ versao: 1, em: '2026-12-07T00:00:00Z', chromePid: 200, daemonPid: 100, tabs: [{ url: 'https://example.test/[rota-omitida]', etapa: 'pagina', aba: 'aba-1' }], configHash: 'x', abasProtegidas: false, fase: 'depois' }));
+  let socketEnv;
+  const deps = {
+    processos: p => ({ chromePid: 200, daemonPid: p.controle.sessao ? 300 : 100 }),
+    endpointPerfil: () => 'ws://127.0.0.1:9222/devtools/browser/novo',
+    targets: async () => [{ type: 'page', targetId: 'aba-1', url: 'https://example.test/vaga' }],
+    executarAcao: async p => { socketEnv = p.opcoes.env.AGENT_BROWSER_SOCKET_DIR; return { codigo: 0, sinal: null, lifecycle: {} }; },
+  };
+  const r = await executarProtegido(plano, ['reconectar'], deps);
+  assert.equal(r.controle, 'reconectado');
+  assert.equal(socketEnv, path.join('..', 'local', 'data', 'navegador', 'r'));
+  assert.equal(path.resolve(plano.opcoes.cwd, socketEnv), path.join(plano.controle.runtime, 'r'));
+});
