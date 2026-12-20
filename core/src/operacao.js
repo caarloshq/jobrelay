@@ -357,7 +357,14 @@ function retirarLockOrfao(p) {
   try { dono = lerJsonSeguro(path.join(p.lock, 'dono.json')); }
   catch (erro) {
     if (!String(erro.message).startsWith('ARQUIVO_AUSENTE:')) return false;
-    if (fs.readdirSync(p.lock).length || _dependencias.agoraMs() - antigo.mtimeMs < LIMITES_ORFA.lockSemDonoMs) return false;
+    try {
+      if (fs.readdirSync(p.lock).length) return false;
+    } catch (erroLeitura) {
+      // O escritor pode ter liberado a trava enquanto consultávamos o dono.
+      if (erroLeitura.code === 'ENOENT') return false;
+      throw erroLeitura;
+    }
+    if (_dependencias.agoraMs() - antigo.mtimeMs < LIMITES_ORFA.lockSemDonoMs) return false;
   }
   if (dono && vivo(dono.pid)) return false;
   const quarentena = `${p.lock}.revogado-${crypto.randomUUID()}`;

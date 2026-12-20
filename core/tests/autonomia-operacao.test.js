@@ -141,3 +141,18 @@ test('escrita com posse válida renova o sinal de vida da operação', t => {
   comEscritaCentral(dados, () => null);
   assert.equal(diagnosticarOperacaoOrfa(estadoDe(dados)).orfa, false);
 });
+
+test('trava liberada durante a leitura permite nova tentativa sem gravar antes da posse', t => {
+  const dados = cenario(t);
+  const lock = path.join(dados, 'operacao', '.escrita.lock');
+  fs.mkdirSync(lock, { recursive: true });
+  const listar = fs.readdirSync;
+  let escritas = 0;
+  t.mock.method(fs, 'readdirSync', (dir, ...args) => {
+    if (dir === lock) fs.rmdirSync(lock);
+    return listar(dir, ...args);
+  });
+  assert.throws(() => comEscritaCentral(dados, () => ++escritas), /ESCRITA_OCUPADA/);
+  assert.equal(fs.existsSync(lock), false);
+  assert.equal(comEscritaCentral(dados, () => ++escritas), 1);
+});
