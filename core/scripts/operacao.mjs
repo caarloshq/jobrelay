@@ -14,7 +14,7 @@ function opcao(nome) {
 }
 
 try {
-  if (!acao) throw new Error('USO: node scripts/operacao.mjs <diagnostico|manutencao_guard|status|planejar|iniciar|retomar|conceder|revogar|reservar|fixar_fontes|entregar|revisar|pronta|bloquear|retomar_tarefa|intencao|confirmar|reconciliar|encerrar|validar> --dados <diretorio> --json <objeto>');
+  if (!acao) throw new Error('USO: node scripts/operacao.mjs <diagnostico|manutencao_guard|status|planejar|iniciar|retomar|conceder|revogar|reservar|fixar_fontes|entregar|revisar|cartoes|decidir_cartao|pronta|bloquear|retomar_tarefa|intencao|confirmar|reconciliar|encerrar|validar> --dados <diretorio> --json <objeto>');
   const dados = opcao('--dados') || process.env.VAGAS_DIR_DADOS;
   if (!dados) throw new Error('DADOS_OBRIGATORIOS: informe --dados ou VAGAS_DIR_DADOS');
   const json = opcao('--json');

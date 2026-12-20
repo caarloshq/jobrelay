@@ -5,7 +5,10 @@ import { createHash } from 'node:crypto';
 import { RAIZ } from '../src/config.js';
 import { combinarCatalogo } from '../src/fontes-registro.js';
 // No layout core/local, a configuração da instalação fica ao lado do núcleo.
-const caminho = (root, path) => path.startsWith('config/') && existsSync(join(root, '..', 'local', path)) ? join(root, '..', 'local', path) : join(root, path);
+const caminho = (root, path) => [
+  ...(path.startsWith('config/') ? [join(root, '..', 'local', path)] : []),
+  join(root, path), join(root, 'config/modelos', path),
+].find(p => existsSync(p)) ?? join(root, path);
 const ler = (root, path) => JSON.parse(readFileSync(caminho(root, path), 'utf8'));
 const hash = s => createHash('sha256').update(s).digest('hex');
 function conferir(root) {
@@ -21,10 +24,10 @@ function conferir(root) {
   }
   const registradas = ler(root, 'config/fontes-gringas.json').fontes;
   for (const f of registradas) if (!ids.has(f.provider)) throw new Error(`Provider fora do catálogo: ${f.provider}`);
-  const compartilhados = ['src/fontes-registro.js','src/fontes/gringas.js','src/fontes/uxjobs.js','src/fontes/portais.js','src/fontes/importadas.js','src/fontes/ats.js','src/versao-git.js'];
+  const compartilhados = ['src/fontes-registro.js','src/fontes/gringas.js','src/fontes/uxjobs.js','src/fontes/portais.js','src/fontes/importadas.js','src/fontes/velrino.js','src/fontes/ats.js','src/versao-git.js'];
   for (const f of readdirSync(join(root,'src/fontes/careerops/providers'))) compartilhados.push(`src/fontes/careerops/providers/${f}`);
   compartilhados.push('src/fontes/careerops/user-agent.mjs','src/fontes/careerops/LICENSE');
-  return { catalogo: cat.fontes, providers: registradas.map(f => ({ provider: f.provider })).sort((a,b) => a.provider.localeCompare(b.provider)), hashes: Object.fromEntries([...new Set(compartilhados)].sort().map(p => [p, hash(readFileSync(join(root,p)))])) };
+  return { catalogo: cat.fontes, providers: registradas.map(f => ({ provider: f.provider })).sort((a,b) => a.provider.localeCompare(b.provider)), hashes: Object.fromEntries([...new Set(compartilhados)].sort().map(p => [p, existsSync(join(root,p)) ? hash(readFileSync(join(root,p))) : 'ausente'])) };
 }
 try {
   const atual = conferir(RAIZ);

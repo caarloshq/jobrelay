@@ -2,7 +2,7 @@
 
 Antes de navegar no LinkedIn, seguir [a cadência e a interrupção por limites](LINKEDIN-LIMITES.md). O procedimento vale para todas as frentes e não comprova liberação de acesso.
 
-Leia o [fluxo vigente da rodada](FLUXO-DA-RODADA.md): regras no início, confirmação de atualização, coleta salva/conferida antes de aplicar, revisor por candidatura, pergunta da coleta 2 depois da aplicação e aplicação automática das novas somente quando modo e opt-in desta instalação estão ativos. Melhorias opcionais vêm somente depois da fila. O fluxo governa a sequência; este documento conserva os procedimentos especializados.
+Leia o [fluxo vigente da rodada](FLUXO-DA-RODADA.md): regras no início, confirmação de atualização, coleta salva/conferida antes de aplicar, revisor por candidatura, leitura opcional do LinkedIn em paralelo às fontes automáticas após aceite e aplicação automática das novas somente quando modo e opt-in desta instalação estão ativos. Melhorias opcionais vêm somente depois da fila. O fluxo governa a sequência; este documento conserva os procedimentos especializados.
 
 Este é o ponto de entrada da tarefa agendada. A tarefa não contém lógica: ela aponta para este arquivo. A instalação pode executar o ciclo completo ou chamar cada frente de modo independente.
 
@@ -21,3 +21,5 @@ A coleta pode gravar e reler o quadro operacional local mesmo quando o destino c
 Em `vagas/`, `npm run fila:notion -- status` e `npm run fila:notion -- pendentes` mostram o trabalho de sincronização. Depois de criar/atualizar e reler a página exata, marcar com `npm run fila:notion -- gravado --id ID --pagina PAGINA --prova 'ID|PAGINA|REFERENCIA_DA_RELEITURA'`. O recibo vincula o mesmo ID e página; existência de um arquivo ou string não comprova a consulta remota. Falha mantém o item pendente, sem repetir candidatura ou coleta paga. O Node não opera o MCP nem cria a tarefa agendada.
 
 Comunicação com a pessoa: seguir [Mensagens do fluxo](../mensagens-do-fluxo.md). O resumo da coleta mantém seus números; o encerramento dos envios não apresenta quantidades.
+
+Na coleta e na candidatura, siga a seção [Mensagens que a pessoa recebe durante a rodada](../mensagens-do-fluxo.md#mensagens-que-a-pessoa-recebe-durante-a-rodada) para publicar no chat o resultado da triagem, o plano de preparação e os pedidos de aval no momento de cada etapa. Se você executar uma etapa sem acesso ao chat, entregue a mensagem ao coordenador para publicação.

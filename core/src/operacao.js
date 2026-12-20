@@ -1,3 +1,4 @@
+import { cartoes, decidirCartao, exigirCartoes, conferirFormulario } from './cartoes-respostas.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -5,6 +6,8 @@ import os from 'node:os';
 import { gravarTentativaFicha, usaFichas } from './fichas-vagas.js';
 import { validarRevisaoRespostas } from './revisao-respostas.js';
 import { lerJsonSeguro, gravarJsonAtomico, nlinkTolerado } from './persistencia.js';
+import { extrair } from './busca/extrair-id.js';
+import { avaliarEvidenciaWorkday } from './workday.js';
 
 const CONTRATO = 1;
 const agora = () => new Date().toISOString();
@@ -425,6 +428,7 @@ function validarPacote(estado, chave, versoes, dados) {
   conferirHashesFontes(entrega, dados, estado);
   conferirHashesArtefatos(entrega, dados);
   conferirRevisaoEscrita(entrega);
+  exigirCartoes(entrega);
   return pronta;
 }
 
@@ -521,7 +525,55 @@ function projetarLedger(estado, registro) {
 function preflightAtestado(valor) {
   if (!valor || typeof valor !== 'object' || Array.isArray(valor)) falha('PREFLIGHT_OBRIGATORIO', 'esperado atestado estruturado');
   const campos = ['origemStatus', 'statusAtual', 'statusRef', 'anuncioRef', 'autorizacaoRef', 'formularioRef', 'validacaoRef'];
-  return Object.fromEntries(campos.map(campo => [campo, string(valor[campo], `preflight.${campo}`)]));
+  return { ...Object.fromEntries(campos.map(campo => [campo, string(valor[campo], `preflight.${campo}`)])),
+    ...(valor.anuncioUrl === undefined ? {} : { anuncioUrl: string(valor.anuncioUrl, 'preflight.anuncioUrl') }) };
+}
+
+function provaDeRecebimento(dados, tentativa, referencia) {
+  const ref = typeof referencia === 'string' ? referencia.trim() : '';
+  const arquivo = path.resolve(dados, ref);
+  if (!ref || !arquivo.startsWith(dados + path.sep) || !arquivo.endsWith('.json')) falha('RECIBO_SEM_PROVA_VERIFICAVEL');
+  let bruto, prova, fd;
+  try {
+    validarArquivoConcedido(arquivo, dados);
+    const antes = fs.lstatSync(arquivo);
+    fd = fs.openSync(arquivo, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0));
+    const aberto = fs.fstatSync(fd);
+    if (!aberto.isFile() || aberto.dev !== antes.dev || aberto.ino !== antes.ino ||
+        fs.realpathSync(arquivo) !== arquivo || aberto.size > 64 * 1024 || !nlinkTolerado(arquivo, aberto)) falha('RECIBO_SEM_PROVA_VERIFICAVEL');
+    bruto = fs.readFileSync(fd);
+    prova = JSON.parse(bruto);
+  } catch { falha('RECIBO_SEM_PROVA_VERIFICAVEL'); }
+  finally { if (fd !== undefined) fs.closeSync(fd); }
+  const ids = new Set([tentativa.chave, ...(tentativa.aliases ?? [])]);
+  const observada = Date.parse(prova?.observadoEm);
+  const intencao = Date.parse(tentativa.intencaoEm);
+  if (prova?.tentativaId !== tentativa.tentativaId || !ids.has(prova.vagaId) ||
+      !Number.isFinite(observada) || !Number.isFinite(intencao) || observada < intencao || observada > Date.now()) {
+    falha('RECIBO_DE_OUTRA_TENTATIVA_OU_VAGA');
+  }
+  let origem, vista;
+  try { origem = new URL(prova.linkVaga); vista = new URL(prova.url); }
+  catch { falha('RECIBO_SEM_PROVA_VERIFICAVEL'); }
+  if (origem.protocol !== 'https:' || vista.protocol !== 'https:' ||
+      origem.username || origem.password || vista.username || vista.password) falha('RECIBO_SEM_PROVA_VERIFICAVEL');
+  const identidade = extrair(origem.href);
+  const identidadeVista = extrair(vista.href);
+  if (!identidade || !ids.has(identidade.idExterno)) falha('RECIBO_DE_OUTRA_TENTATIVA_OU_VAGA');
+  const identidadePreflight = extrair(tentativa.preflight?.anuncioUrl);
+  const mesmaNavegacao = prova.mesmaNavegacao === true && identidadePreflight?.idExterno === identidade.idExterno;
+  const esperavaWorkday = [...ids].some(id => id.startsWith('workday:'));
+  if (esperavaWorkday || identidade?.fonte === 'Workday') {
+    if (avaliarEvidenciaWorkday(origem.href, { ...prova, mesmaNavegacao }) !== 'recebida') falha('RECIBO_SEM_CONFIRMACAO');
+  } else {
+    if (origem.origin !== vista.origin || (identidadeVista
+      ? identidadeVista.idExterno !== identidade.idExterno : !mesmaNavegacao)) falha('RECIBO_DE_OUTRA_TENTATIVA_OU_VAGA');
+    const texto = String(prova.texto ?? '').normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase();
+    if (!/^(?:candidatura (?:enviada|recebida)|inscricao (?:enviada|recebida)|(?:your )?application (?:(?:has been|was) )?(?:submitted|received)|solicitud (?:enviada|recibida))[.!]?$/.test(texto)) {
+      falha('RECIBO_SEM_CONFIRMACAO');
+    }
+  }
+  return { provaRef: path.relative(dados, arquivo), provaSha256: hash(bruto) };
 }
 
 function planoLocal(p, estado, registroValido = true) {
@@ -533,6 +585,7 @@ function planoLocal(p, estado, registroValido = true) {
   const emFila = ativa && registroValido ? Object.values(estado.reservas).filter(r => r.runId === estado.runId && !['terminal', 'enviada', 'envio_incerto', 'aguardando_pessoa', 'bloqueada_tecnica'].includes(estado.tarefas[r.chave]?.estado)) : [];
   const estoqueValido = prontas.filter(pacote => !pacote.invalida).length;
   return {
+    cartoesPendentes: ativa && registroValido ? cartoes(estado).map(({chave,entregaId,id,versao}) => ({chave,entregaId,id,versao})) : [],
     estoque: { alvo: estado.estoqueAlvo, prontas: estoqueValido, podePreparar: ativa && registroValido && estoqueValido < estado.estoqueAlvo },
     papeis: {
       busca: emFila.filter(r => r.etapa === 'busca').map(r => ({ chave: r.chave, taskId: r.taskId })),
@@ -615,6 +668,11 @@ export function validarEnvio(dirDados, identidade) {
   const tentativas = Object.values(registro.tentativas).filter(t => t.chave === chave || (t.aliases || []).includes(chave));
   const bloqueio = tentativas[0];
   if (bloqueio) falha(bloqueio.desfecho === 'confirmado' ? 'JA_ENVIADA' : 'ENVIO_INCERTO', bloqueio.tentativaId);
+  const atual = estado.entregas[estado.tarefas[chave]?.entregaId];
+  if (atual?.pacoteRespostas) {
+    if (['ajustar','recusada'].includes(atual.estado)) falha('CARTAO_SEM_LIBERACAO');
+    if (atual.estado === 'revisada') exigirCartoes(atual);
+  }
   return { permitido: true, chave };
 }
 
@@ -662,6 +720,12 @@ export function operar(dirDados, acao, args = {}) {
       const projecao = projetarLedger(estado, lerTentativas(p));
       estado = projecao.estado;
       if (projecao.alterado) gravarEstado(p, estado);
+    }
+    if (acao === 'cartoes') return { cartoes: cartoes(estado) };
+    if (acao === 'decidir_cartao') {
+      const resultado = decidirCartao(estado, args);
+      gravarEstado(p, estado);
+      return resultado;
     }
     if (acao === 'conceder') {
       const donoFilho = string(args.donoFilho, 'donoFilho');
@@ -833,6 +897,7 @@ export function operar(dirDados, acao, args = {}) {
       const entrega = estado.entregas[string(args.entregaId, 'entregaId')];
       if (!entrega || entrega.estado !== 'revisada') falha('REVISAO_INVALIDA');
       conferirRevisaoEscrita(entrega);
+      exigirCartoes(entrega);
       if (['terminal', 'enviada', 'envio_incerto', 'aguardando_pessoa', 'bloqueada_tecnica'].includes(estado.tarefas[entrega.chave]?.estado)) falha('VAGA_BLOQUEADA');
       conferirHashesFontes(entrega, p.dados, estado);
       conferirHashesArtefatos(entrega, p.dados);
@@ -852,6 +917,7 @@ export function operar(dirDados, acao, args = {}) {
       validarPacote(estado, chave, args.versoes, p.dados);
       const registro = lerTentativas(p);
       if (Object.values(registro.tentativas).some(t => t.chave === chave)) falha('ENVIO_INCERTO_OU_CONFIRMADO');
+      conferirFormulario(estado.entregas[estado.prontas[chave].entregaId], args.preflight?.campos);
       const preflight = preflightAtestado(args.preflight);
       const tentativaId = crypto.randomUUID();
       registro.tentativas[tentativaId] = { tentativaId, chave, aliases: estado.identidades[chave]?.aliases || [], runId: estado.runId,
@@ -878,8 +944,8 @@ export function operar(dirDados, acao, args = {}) {
         return { tentativa, repetida: true };
       }
       if (tentativa.desfecho) falha('DESFECHO_IMUTAVEL');
+      Object.assign(tentativa, provaDeRecebimento(p.dados, tentativa, args.provaRef));
       tentativa.desfecho = 'confirmado';
-      tentativa.provaRef = string(args.provaRef, 'provaRef');
       tentativa.confirmadaEm = agora();
       gravarJsonAtomico(p.tentativas, registro);
       projetarTentativaFicha(p, tentativa);
@@ -901,7 +967,7 @@ export function operar(dirDados, acao, args = {}) {
         return { tentativa, repetida: true };
       }
       if (args.desfecho === 'confirmado') {
-        tentativa.provaRef = string(args.provaRef, 'provaRef');
+        Object.assign(tentativa, provaDeRecebimento(p.dados, tentativa, args.provaRef));
         tentativa.desfecho = 'confirmado';
         estado.tarefas[tentativa.chave] = { ...estado.tarefas[tentativa.chave], estado: 'enviada' };
       } else falha('RECONCILIACAO_INSUFICIENTE', 'ausência de recibo não prova ausência de envio');

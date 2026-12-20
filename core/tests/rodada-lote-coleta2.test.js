@@ -1,5 +1,5 @@
 import { executar as executarFeed } from '../src/linkedin-feed-sessao.js';
-// Spec 015: coleta 2 (LinkedIn assistido) depois da aplicação, no controle da rodada.
+// Spec 015: coleta 2 (LinkedIn assistido) paralela às APIs, no controle da rodada.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -45,19 +45,16 @@ function enviar(f, id) {
 }
 const decidir = (f, decisao, extra = {}) => f.fazer('coleta2_decidir', { decisao, provaRef: `fixture:${decisao}`, ...(decisao === 'aceita' ? { feedRunId: RUN_ID } : {}), ...extra });
 
-test('a pergunta só é devida com a coleta principal encerrada e a aplicação terminada', t => {
+test('LinkedIn conclui antes das APIs sem duplicar as fichas', t => {
   const f = fixture(t, { ids: ['ats:A'] });
-  assert.equal(f.plano().coleta2.estado, 'pendente');
-  assert.equal(f.plano().podeOferecerColeta2, false);
-  assert.equal(f.plano().coleta2.motivoPendente, 'coleta_principal_nao_encerrada');
-  f.fazer('captura', CAPTURA);
-  assert.equal(f.plano().coleta2.motivoPendente, 'aplicacao_nao_concluida');
-  assert.throws(() => decidir(f, 'aceita'), /COLETA2_NAO_DEVIDA/);
-  f.fazer('atualizar', { id: 'ats:A', estado: 'preparando', provaRef: 'fixture:rascunho' });
-  assert.equal(f.plano().podeOferecerColeta2, false);
-  enviar(f, 'ats:A');
   assert.equal(f.plano().podeOferecerColeta2, true);
-  assert.equal(f.plano().coleta2.motivoPendente, null);
+  decidir(f, 'aceita');
+  f.fila(['ats:A','li:NOVA']);
+  capturarColeta2(f);
+  assert.equal(f.plano().podeEncerrar, false);
+  f.fazer('captura', CAPTURA);
+  assert.deepEqual(Object.keys(f.arquivo().vagas), ['ats:A','li:NOVA']);
+  assert.equal(f.arquivo().vagas['li:NOVA'].origem,'coleta2');
 });
 
 test('fila inicial não bloqueia coleta 2 quando modo ou opt-in deixam aplicação inativa', t => {
@@ -78,31 +75,23 @@ test('fila inicial não bloqueia coleta 2 quando modo ou opt-in deixam aplicaç�
   }
 });
 
-test('pendência (bloqueada ou aguardando pessoa) conta como aplicação terminada; preparando e liberada não', t => {
-  const f = fixture(t, { ids: ['ats:A', 'ats:B'] });
-  f.fazer('captura', CAPTURA);
-  f.fazer('atualizar', { id: 'ats:A', estado: 'bloqueada', provaRef: 'fixture:site-fora' });
-  f.fazer('atualizar', { id: 'ats:B', estado: 'aguardando_pessoa', provaRef: 'fixture:pergunta' });
-  assert.equal(f.plano().podeOferecerColeta2, false);
-  f.fazer('perguntas', { estado: 'apresentada', provaRef: 'fixture:cartao' });
-  f.fazer('perguntas', { estado: 'impedida', provaRef: 'fixture:sem-resposta' });
-  assert.equal(f.plano().podeOferecerColeta2, true);
-});
-
-test('vaga liberada para envio (ainda sem recibo) é trabalho aberto: a pergunta não aparece', t => {
+test('a API pode concluir antes da captura sem antecipar o preparo ou perder a origem', t => {
   const f = fixture(t, { ids: ['ats:A'] });
+  decidir(f, 'aceita');
+  f.fila(['ats:A', 'li:1']);
   f.fazer('captura', CAPTURA);
-  const h = f.fazer('fixar', { id: 'ats:A', autor: 'aplicador-a', pacoteHash: H, fontes: [{ ref: 'fixture:fonte', hash: J }], observacaoAlvoRef: 'fixture:form' }).vaga.pacote.hash;
-  f.fazer('revisar', { id: 'ats:A', pacoteHash: h, revisor: 'revisor-b', observacaoAlvoRef: 'fixture:form', aprovada: true, provaRef: 'fixture:parecer' });
-  f.fazer('liberar_envio', { id: 'ats:A', pacoteHash: h });
-  assert.equal(f.plano().podeOferecerColeta2, false);
+  assert.equal(f.plano().podeAplicar, false);
+  assert.throws(() => f.fazer('atualizar', { id: 'li:1', estado: 'preparando', provaRef: 'teste:cedo' }), /COLETA_EM_ANDAMENTO/);
+  capturarColeta2(f);
+  assert.equal(f.arquivo().vagas['li:1'].origem, 'coleta2');
+  assert.equal(f.plano().podeAplicar, true);
 });
 
-test('coleta principal impedida não oferece a pergunta nem deixa fechar a rodada', t => {
+test('coleta principal impedida permite o LinkedIn e impede fechar a rodada', t => {
   const f = fixture(t, { ids: [] });
   f.fazer('captura', { estado: 'impedida', provaRef: 'fixture:login' });
-  assert.equal(f.plano().podeOferecerColeta2, false);
-  assert.equal(f.plano().coleta2.motivoPendente, 'coleta_principal_nao_encerrada');
+  assert.equal(f.plano().podeOferecerColeta2, true);
+  assert.equal(f.plano().coleta2.motivoPendente, null);
   assert.throws(() => f.fazer('encerrar', { provaRef: 'fixture:fim' }), /FECHAMENTO_PENDENTE/);
 });
 
@@ -159,13 +148,13 @@ test('janela de hoje já feita: dispensada só com o motivo permitido', t => {
 test('aceite da coleta 2 grava novas elegíveis e habilita a passagem quando a aplicação está autorizada', t => {
   const f = fixture(t, { ids: ['ats:A'] });
   f.fazer('captura', CAPTURA);
-  enviar(f, 'ats:A');
   decidir(f, 'aceita');
   assert.deepEqual(f.arquivo().coleta2.filaAntes.ids, ['ats:A']);
   assert.equal(f.plano().podeEncerrar, false);
   assert.throws(() => f.fazer('coleta2_captura', { estado: 'encerrada', provaRef: 'fixture:janela', integracaoRef: 'fixture:i' }), /PROVA_ARQUIVOS_OBRIGATORIA/);
   f.fila(['ats:A', 'li:1', 'li:2']);
   capturarColeta2(f, f.filaAtual(), { provaRef: 'fixture:janela' });
+  enviar(f, 'ats:A');
   const p = f.plano();
   assert.deepEqual(p.novasColeta2, ['li:1', 'li:2']);
   assert.equal(p.coleta2.estado, 'encerrada');
@@ -289,10 +278,10 @@ test('rodada agendada só aceita sem resposta (ou janela já feita), nunca recus
 test('aceite da coleta 2 autoriza segunda passagem só nas novas, sem outro aceite', t => {
   const f = fixture(t, { ids: ['ats:A'] });
   f.fazer('captura', CAPTURA);
-  enviar(f, 'ats:A');
   decidir(f, 'aceita');
   f.fila(['ats:A', 'li:1']);
   capturarColeta2(f);
+  enviar(f, 'ats:A');
   assert.equal(f.arquivo().coleta2.aplicarNovas.provaRef, 'fixture:aceita');
   assert.throws(() => f.fazer('adiar', { provaRef: 'fixture:volta-atras' }), /NOVAS_JA_AUTORIZADAS/);
   assert.deepEqual(f.plano().ordemAplicacao.map(v => v.id), ['li:1']);
@@ -310,7 +299,6 @@ test('sem opt-in ou sem modo assistido, novas da coleta 2 permanecem fora da apl
   for (const auth of [{ autorizadoCandidatura: false }, { modoCandidatura: 'mapear' }]) {
     const f = fixture(t, { ids: ['ats:A'] });
     f.fazer('captura', CAPTURA);
-    enviar(f, 'ats:A');
     Object.assign(f.deps, auth);
     decidir(f, 'aceita');
     f.fila(['ats:A', 'li:1']);
@@ -324,9 +312,9 @@ test('adiar exige coleta 2 encerrada e só pode remover vagas quando não houve 
   const f = fixture(t, { ids: ['ats:A'] });
   f.fazer('captura', CAPTURA);
   assert.throws(() => f.fazer('adiar', { provaRef: 'fixture:x' }), /COLETA2_NAO_ENCERRADA/);
-  enviar(f, 'ats:A');
   decidir(f, 'aceita');
   capturarColeta2(f);
+  enviar(f, 'ats:A');
   assert.throws(() => f.fazer('adiar', { provaRef: 'fixture:x' }), /NOVAS_JA_AUTORIZADAS/);
   assert.equal(f.arquivo().vagas['ats:A'].estado, 'enviada');
 });

@@ -10,6 +10,8 @@ Consultar as execuções bem-sucedidas da Task configurada e do mesmo Actor, inc
 
 Passar no filtro automático é apenas a primeira triagem. Ler a descrição, retirar incompatibilidades comprovadas e cruzar IDs, aliases e requisição com o histórico. Separar vagas novas, já enviadas, descartadas, duplicatas e pendentes de conferência. Não contar cache como envio nem ausência de registro como prova de nunca ter aplicado. Validade ou identidade incerta permanece pendente, fora da contagem de vagas prontas.
 
+O relatório local mostra registros brutos, requisições únicas, inéditas no cache anterior e prontas. Uma requisição pode aparecer nos números de duas fontes e contar uma vez no total. Cache inicial sem histórico registrado deixa a novidade como “não medido”. A coleta deixa a coluna de prontas sem valor até a fonte da aplicação comprovar essa etapa.
+
 Leia o [fluxo vigente da rodada](../core/FLUXO-DA-RODADA.md): regras no início, confirmação de atualização, coleta salva/conferida antes de aplicar, revisor por candidatura e melhorias opcionais somente após a aplicação. O fluxo governa a sequência; este documento conserva os procedimentos especializados.
 
 Esta é a entrada independente para buscar, avaliar e preparar vagas. Execute os comandos dentro de `vagas/`. A aplicação tem [runbook próprio](../aplicacao/README.md); o [ciclo completo](../core/RODADA-DIARIA.md) encadeia ambos quando autorizado. Leia também [as regras do subsistema](../core/AGENTS.md).
@@ -110,24 +112,24 @@ Vaga sem julgamento aparece no card com `~` e não passa de 60%: isso é informa
 cd vagas && npm run instrucoes          # usa o corte do perfil
 ```
 
-Isso escreve `local/curriculo/builds/<empresa>/instrucao.md`, que diz quais baldes de ênfase a vaga acionou. **O `.md` é insumo, não entrega.**
+Isso escreve `local/candidaturas/<ID - Empresa - Cargo>/instrucao.md`, que diz quais baldes de ênfase a vaga acionou. **O `.md` é insumo, não entrega.**
 
 O script imprime "Confira os .md e me diga quais aprovar" — isso é resíduo de modo interativo. **Na rodada agendada não existe aprovação a esperar: gerar o currículo de toda vaga do corte, sempre, sem pausar.** Decidido em 2026-08-03, depois que uma rodada parou nesse passo esperando um "sim" que nunca vem porque você não está olhando às 09:05.
 
 Em seguida, para cada vaga do corte, rodar a skill `skills/adapt-resume/SKILL.md`:
 
-1. Copiar `local/curriculo/base_content_pt.json` (ou `_en` se a vaga for em inglês) para `local/curriculo/builds/<empresa>/content.json`
+1. Copiar `local/curriculo/base_content_pt.json` (ou `_en` se a vaga for em inglês) para `local/candidaturas/<ID - Empresa - Cargo>/content.json`
 2. Adaptar **só a cópia**, seguindo as regras invioláveis da skill: reordenar e realçar, nunca inventar
 3. Gerar o arquivo:
 
 ```bash
-python3 skills/adapt-resume/generate_resume.py local/curriculo/builds/<empresa>/content.json "local/curriculo/<Seu Nome> - <cargo atual em experience[0].role> - <Empresa>.pdf"
+python3 skills/adapt-resume/generate_resume.py "local/candidaturas/<ID - Empresa - Cargo>/content.json" "local/candidaturas/<ID - Empresa - Cargo>/<Seu Nome> - <Cargo da Vaga> - <Empresa>.pdf"
 ```
 
 **PDF ou DOCX sai da extensão.** PDF é o padrão; usar `.docx` quando o formulário da vaga recusa PDF e só aceita Word — informação que só aparece na página de candidatura, então na dúvida gerar PDF.
 
 4. Conferir antes de dar como pronto: ≤ 2 páginas, texto selecionável, **zero travessão**, números travados conferidos.
-5. O caminho do arquivo fica em `local/curriculo/builds/<empresa>/`; o card do quadro mostra o resumo e os gaps.
+5. O caminho do arquivo fica em `local/candidaturas/<ID - Empresa - Cargo>/`; o card do quadro mostra o resumo e os gaps.
 
 ⚠️ **Anexar o arquivo no campo `Currículo` exige o token de File Upload**, que só você cria e põe em `local/.env`. Enquanto ele não existir, preencher só `Currículo (caminho)` e dizer que o anexo ficou pendente. Não fingir que anexou.
 
@@ -142,7 +144,7 @@ O resto não vai pro git de propósito, e não é esquecimento:
 |---|---|
 | `local/data/vagas.json` | cache, reconstruído a cada rodada |
 | `local/data/quadro.json` | **o quadro**: estado e histórico de cada vaga. Nunca se apaga; cópia diária em `local/data/backups/` |
-| `local/curriculo/builds/` | rascunho de trabalho da skill; o entregável é o PDF |
+| `local/candidaturas/` | rascunho de trabalho da skill; o entregável é o PDF |
 
 Relatar a você, curto: quantas novas, quantas lidas, o topo da lista, e o que ficou pendente.
 
@@ -170,3 +172,12 @@ Antes de registrar resumo e gaps, aplicar [review-escrita](../../skills/review-e
 A partir desta implementação, o relatório diário guarda a frequência dos títulos rejeitados pelo motivo `titulo fora da area`. Em `vagas/`, execute `npm run descartes` para ver os mais frequentes, `npm run descartes -- --limite 40` para ampliar a lista ou `npm run descartes -- --json` para consultar os dados. A leitura usa os relatórios diários existentes e não muda filtros, notas, quadro ou candidaturas. Rodadas antigas sem esse campo aparecem como sem títulos registrados; seus totais de descarte não permitem reconstruir os nomes.
 
 Comunicação com a pessoa: seguir [Mensagens do fluxo](../mensagens-do-fluxo.md). O resumo da coleta mantém seus números; o encerramento dos envios não apresenta quantidades.
+
+## Revisão semanal das fontes
+
+A primeira coleta concluída a partir de segunda-feira, no horário local, cria `local/data/fontes-semana-AAAA-MM-DD.json`. A data no nome é a segunda-feira. O motor reaproveita as respostas da coleta. O agente da rodada faz a manutenção após percorrer a fila, sem iniciar outra coleta nem criar um agendamento.
+
+1. Leia o relatório da semana e compare com os estados e contadores da rodada. Confira as fontes habilitadas que não retornaram amostra, as que perderam descrições e as que mudaram de volume ou formato. Registre separadamente as fontes que não rodaram por configuração, cota ou indisponibilidade. Confira o resultado da leitura pelo navegador somente quando habilitada. Não confunda uma busca válida sem vagas com falha.
+2. Para cada falha, reproduza o problema com a resposta disponível ou uma amostra pública sem dados pessoais. Rode o teste antes de editar. Se a causa for local, corrija apenas o coletor afetado e seu teste de regressão. Preserve alterações alheias. Não altere credenciais, custos, filtros pessoais, acesso, regras de envio ou verificação de certificados. Não publique nem faça commit.
+3. Repita o teste e a regressão de fontes. Só considere a falha local corrigida com prova. Se a causa for externa, informe o bloqueio e confira a recuperação na próxima coleta normal. Se os testes falharem, desfaça somente a alteração feita nesta manutenção e registre a pendência.
+4. No relatório da rodada, registre a semana, cada fonte afetada, a causa, a correção e o resultado dos testes. Se a execução parar antes desse registro, retome o diagnóstico pelo mesmo arquivo. Não repita uma revisão já concluída nem cobre outra consulta.

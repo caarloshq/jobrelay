@@ -6,9 +6,14 @@ def protected(n):
  p=n.lower();return any(x=='.env' or x.startswith('.env.') or x.startswith('regras-do-projeto') for x in p.split('/')) or bool(re.search(r'(^|/)(perfil|respostas|respostas-preenchidas)([.-]|$)',p)) or any(p.startswith(x) for x in ['historico/','aplicacao/historico/','backups/','backup/','config/','data/','vagas/config/','vagas/data/','revisoes/','curriculo/','skills/adapt-resume/materiais-fonte/','skills/adapt-resume/builds/']) or bool(re.search(r'(^|/)(base_content_[^/]+\.json|base_resume_[^/]+\.(pdf|docx))$',p))
 def baseline(root):
  p=root/'core/config/compat-153.json'
- if p.exists():return json.loads(p.read_text())
+ if p.exists():
+  items=json.loads(p.read_text())
+  if any(x['nome'].casefold()=='current-context.md' for x in items):
+   raise ValueError('Contexto local indevido na base de compatibilidade')
+  return items
  names=subprocess.check_output(['git','-C',str(root),'ls-tree','-r','--name-only','v1.5.3']).decode().splitlines();out=[]
  for n in names:
+  if n.casefold()=='current-context.md':continue
   data=subprocess.check_output(['git','-C',str(root),'show','v1.5.3:'+n]);out.append({'nome':n,'conteudo':base64.b64encode(data).decode()})
  p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(out,separators=(',',':')));return out
 
@@ -41,12 +46,20 @@ def gerar(root,gravar=True):
    target=root/item['nome']
    if protected(item['nome']) and target.exists() and (target.is_symlink() or target.read_bytes()!=base64.b64decode(item['conteudo'])):raise RuntimeError('PONTE_FONTE_PROTEGIDA_MODIFICADA: '+item['nome'])
  for item in base:
-  n=item['nome'];raw=base64.b64decode(item['conteudo']);target=destino(n)
+  n=item['nome']
+  raw=base64.b64decode(item['conteudo']);target=destino(n)
   if protected(n):data=raw
   elif n.startswith(('vagas/','Skills/','interface/')):
    if n.endswith(('.js','.mjs')):data=facade(n,target,root)
+   elif n.startswith('vagas/') and n.count('/') == 1 and n.endswith('.md') and (root/'docs/core'/Path(n).name).is_file():
+    guia = 'docs/core/' + Path(n).name
+    data = ('O guia vigente está em [' + guia + '](../' + guia + '). Em instalações antigas, execute '
+            + '`node vagas/scripts/verificar-versao.mjs` na raiz para preparar os guias.\n').encode()
    elif n=='vagas/package.json':
-    pkg=json.loads((root/'core/package.json').read_text());pkg['scripts']['setup']='node scripts/setup.mjs';old=json.loads(raw);pkg['dependencies']=old.get('dependencies',{});pkg['devDependencies']=old.get('devDependencies',{});data=(json.dumps(pkg,ensure_ascii=False,indent=2)+'\n').encode()
+    pkg=json.loads((root/'core/package.json').read_text());pkg['scripts']['setup']='node scripts/setup.mjs'
+    # A interface antiga mantém test/ e delega à suíte em core/tests/.
+    pkg['scripts']['test:rede']=pkg['scripts']['test:rede'].replace('tests/integracao.test.js','test/integracao.test.js')
+    old=json.loads(raw);pkg['dependencies']=old.get('dependencies',{});pkg['devDependencies']=old.get('devDependencies',{});data=(json.dumps(pkg,ensure_ascii=False,indent=2)+'\n').encode()
    else:data=raw
   elif (root/n).is_file() and not (root/n).is_symlink():data=(root/n).read_bytes()
   else:data=raw

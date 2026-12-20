@@ -29,7 +29,7 @@ for base,dirs,files in os.walk(src,followlinks=False):
   if rel.startswith('Skills/'):
    canonical='skills/'+rel[len('Skills/'):];other=src/canonical
    if canonical in known_skills and (not other.exists() or os.path.samefile(a,other)):rel=canonical
-  if a.is_symlink() or n.startswith('.ponte-layout.') or n in ['.git','.DS_Store','artefato.manifest.json','REGRAS-DO-PROJETO.md'] or n.endswith(('.pyc','.log')):continue
+  if a.is_symlink() or n.startswith('.ponte-layout.') or n in ['CURRENT-CONTEXT.md','.git','.DS_Store','artefato.manifest.json','REGRAS-DO-PROJETO.md'] or n.endswith(('.pyc','.log')):continue
   if not (rel.startswith(('core/','app/','skills/','docs/')) or rel in ['package.json','migrar-layout.mjs','.gitignore','LICENSE'] or rel.endswith('.md') and '/' not in rel):continue
   if rel.startswith('core/config/') and not rel.startswith('core/config/modelos/') and rel!='core/config/compat-153.json':continue
   if rel.startswith('skills/adapt-resume/') and mod['protected'](rel):continue

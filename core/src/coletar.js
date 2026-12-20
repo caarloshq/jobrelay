@@ -1,3 +1,4 @@
+import { revisarFontes } from './revisao-fontes.js';
 import * as historico from './historico.js';
 // Orquestrador da rodada. Node puro, zero LLM: se o Claude falhar depois,
 // o dado do dia ja esta coletado.
@@ -5,6 +6,7 @@ import { entradaFeed } from './linkedin-feed-entrada.js';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import * as apify from './fontes/apify.js';
+import { contarNovasUnicas, indiceIdentidade, metricasPorFonte, vagaNaLinhaDeBase } from './metricas-coleta.js';
 import { consultarCota } from './cota-apify.js';
 import { criarFontes } from './fontes-registro.js';
 import { verificarVersaoGit, formatarVersaoGit } from './versao-git.js';
@@ -86,13 +88,26 @@ async function main() {
   const contadores = [];
   const estadoFontes = [];
   const brutas = [];
+  const cacheAnterior = cache.carregar();
+  const linhaDeBase = Number.isFinite(Date.parse(cacheAnterior.atualizadoEm))
+    ? Object.values(cacheAnterior.vagas) : undefined;
 
-  const resultados = await Promise.allSettled(FONTES.map((f) => f.coletar()));
+  const resultados = await Promise.allSettled(FONTES.map(async (fonte) => {
+    try {
+      const resultado = await fonte.coletar();
+      conferirLeitura(resultado);
+      const parcial = resultado.contador?.erro || resultado.contador?.falhas > 0;
+      console.log(`    ${fonte.NOME}: ${resultado.vagas.length} registros${parcial ? ' (consulta parcial)' : ''}`);
+      return resultado;
+    } catch (erro) {
+      console.log(`    ${fonte.NOME}: ${erro?.message || erro}`);
+      throw erro;
+    }
+  }));
   resultados.forEach((r, i) => {
     const nome = FONTES[i].NOME;
     if (r.status === 'fulfilled') {
       brutas.push(...r.value.vagas);
-      conferirLeitura(r.value);
       estadoFontes.push(...estadosDaFonte(nome, r.value));
       contadores.push(r.value.contador);
       if (r.value.contador?.status) console.log(`    ${nome}: ${r.value.contador.status}`);
@@ -114,16 +129,20 @@ async function main() {
   // ---------- Camada 2: busca site: ----------
   let achadosBusca = [];
   let contadorBusca = null;
+  let estadoBusca;
   if (!semDdg) {
     console.log('\n[camada 2] busca site: via DuckDuckGo');
     try {
       const r = await ddg.coletar();
       contadorBusca = r.contador;
+      estadoBusca = { fonte: 'Busca site:', lidas: r.achados.length,
+        estado: r.bloqueado || contadorBusca.falhas ? 'parcial' : 'lida' };
       const conhecidos = new Set(unicas.map((v) => v.idExterno));
       achadosBusca = r.achados.filter((a) => !conhecidos.has(a.idExterno));
       console.log(`  ${r.contador.consultadas} consultas, ${r.contador.brutas} links com id, ${achadosBusca.length} que a camada 1 nao tinha`);
       if (r.bloqueado) console.log('  rate-limit do DDG no meio. Para mais volume: node scripts/enriquecer.mjs com URLs do WebSearch.');
     } catch (e) {
+      estadoBusca = { fonte: 'Busca site:', lidas: 0, estado: 'falhou' };
       console.log(`  FALHOU: ${e.message}. A camada 1 nao depende disto.`);
     }
   } else {
@@ -226,9 +245,11 @@ async function main() {
 
   // ---------- Cache e saida ----------
   const c = cache.carregar();
-  let novas = 0;
+  const metricasFontes = metricasPorFonte({ contadores, unicas, anteriores: linhaDeBase });
+  const novas = contarNovasUnicas(aprovadas, linhaDeBase);
+  const indiceAnterior = indiceIdentidade(Object.values(c.vagas));
   for (const v of aprovadas) {
-    if (!c.vagas[v.idExterno]) { novas++; v.encontradaEm = new Date().toISOString(); }
+    if (!c.vagas[v.idExterno]) v.encontradaEm = vagaNaLinhaDeBase(v, indiceAnterior)?.encontradaEm ?? new Date().toISOString();
     c.vagas[v.idExterno] = { ...(c.vagas[v.idExterno] || {}), ...v };
   }
 
@@ -276,6 +297,7 @@ async function main() {
     maquina: process.env.HOSTNAME || 'local',
     duracaoSegundos: Math.round((Date.now() - inicio) / 1000),
     contadores,
+    metricasFontes,
     estadoFontes,
     avisosFontes: avisosDasFontes(estadoFontes),
     contadorBusca,
@@ -306,6 +328,12 @@ async function main() {
     aguardandoSemantico: aprovadas.slice(0, perfil.limites.max_semantico_por_rodada).map((v) => v.idExterno),
   };
   cache.salvarRodada(`rodada-${dia}.json`, rodada);
+  try {
+    const revisao = revisarFontes(DIR_DADOS, estadoBusca ? [...estadoFontes, estadoBusca] : estadoFontes, new Date(inicio));
+    if (revisao) console.log('Revisão semanal de fontes:', revisao.nome, 'Conferir:', revisao.revisar.join(', ') || 'nenhuma falha detectada');
+  } catch (e) {
+    console.warn('Revisão semanal pendente. Confira a gravação local.', e.code);
+  }
 
   rodada.resumoNotion = arquivo.resumo(notion);
   imprimir(rodada, ativas);
@@ -334,6 +362,13 @@ function imprimir(r, aprovadas) {
   if (r.avisosFontes.length) console.log(`\nFontes para conferir (repassar no fechamento da coleta)\n${r.avisosFontes.map(a => `  - ${a}`).join('\n')}`);
 
   const t = r.totais;
+  if (r.metricasFontes) {
+    console.log('\nPor fonte · registros brutos | vagas únicas | inéditas no cache anterior | prontas');
+    const formato = valor => valor ?? 'não medido';
+    for (const [nome, m] of Object.entries(r.metricasFontes)) {
+      console.log(`  ${nome}: ${[m.brutas, m.unicas, m.novasUnicas, m.prontas].map(formato).join(' | ')}`);
+    }
+  }
   console.log(`\nTotais`);
   console.log(`  brutas ................ ${t.brutas}`);
   console.log(`  unicas apos dedupe .... ${t.unicasAposDedupe}  (${r.colisoesEntreFontes} colisoes entre fontes)`);
@@ -341,7 +376,7 @@ function imprimir(r, aprovadas) {
   console.log(`  zumbis barrados ....... ${r.zumbisBarrados}`);
   console.log(`  aprovadas ............. ${t.aprovadas}`);
   console.log(`  descartadas ........... ${t.descartadas}`);
-  console.log(`  novas no cache ........ ${t.novasNoCache}`);
+  console.log(`  novas no cache ........ ${t.novasNoCache ?? 'não medido'}`);
   console.log(`  expurgadas do cache ... ${t.expurgadasDoCache}  (nao passam mais no filtro atual)`);
   console.log(`  total no cache ........ ${t.totalNoCache}`);
   console.log(`  ja lidas (indice completo) ... ${t.lidas}`);

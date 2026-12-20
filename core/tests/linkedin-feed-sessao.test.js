@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { META_SEGUNDOS, ROTAS_CAPTURA, planejar, executar, consultar } from '../src/linkedin-feed-sessao.js';
+import { ABANDONO_LOTE_MS, META_SEGUNDOS, ROTAS_CAPTURA, planejar, executar, consultar } from '../src/linkedin-feed-sessao.js';
 import { operar } from '../src/operacao.js';
 
 const dataDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'local', 'data');
@@ -90,6 +90,30 @@ test('guarda central recusa mutação sem posse quando operação principal est�
   assert.throws(() => executar({ ...comum, acao: 'iniciar', dono: 'coletor-a', agora: tempo(0), aceiteRef: 'fixture:aceite', browserLiberadoRef: 'livre', token }), /TOKEN_EXPLICITO_NAO_ACEITO/);
   assert.equal(planejar({ ...comum, agora: tempo(0) }).acao, 'iniciar');
   operar(dirDados, 'encerrar', { token });
+});
+
+test('outro chat retoma parcial antiga pelo mesmo run sem tomar uma captura ativa', t => {
+  const { comum, fazer } = fixture(t);
+  const s = iniciar(fazer);
+  const depois = 30 + ABANDONO_LOTE_MS / 1000;
+  const dados = { runId: s.runId, aceiteRef: 'aceite:vigente', browserLiberadoRef: 'mesma-janela-conferida', handoffRef: 'checkpoint-da-captura' };
+  const retomar = (em, entrada = dados, dono = 'coletor-b') => fazer('retomar', em, entrada, dono);
+  assert.throws(() => retomar(depois), /POSSE_NEGADA/);
+  intervalo(fazer, 0, 20);
+  fazer('observar', 25, { observacao: { cargo: 'Designer', referencia: 'evidencia-ficticia' } });
+  fazer('pausar', 30, { referencia: 'interrupcao' });
+  assert.throws(() => retomar(depois - 1), /POSSE_NEGADA/);
+  assert.throws(() => retomar(depois, { ...dados, runId: undefined }), /POSSE_NEGADA/);
+  assert.throws(() => retomar(depois, { ...dados, aceiteRef: undefined }), /aceiteRef/);
+  assert.throws(() => retomar(depois, { ...dados, browserLiberadoRef: undefined }), /browserLiberadoRef/);
+  assert.equal(planejar({ ...comum, agora: tempo(depois) }).posseParcialRecuperavel, true);
+  const retomada = retomar(depois);
+  assert.equal(retomada.runId, s.runId);
+  assert.equal(retomada.donoAnterior, 'coletor-a');
+  assert.equal(retomada.segundosAtivos, 20);
+  assert.equal(retomada.observacoes.length, 1);
+  assert.throws(() => retomar(depois, dados, 'coletor-c'), /POSSE_NEGADA/);
+  assert.throws(() => fazer('observar', depois + 1, { observacao: { referencia: 'chat-antigo' } }), /POSSE_NEGADA/);
 });
 
 test('controle é fonte única quando projeção da sessão falta ou está desatualizada', t => {

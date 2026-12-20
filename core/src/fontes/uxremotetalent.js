@@ -187,7 +187,9 @@ export async function coletar() {
     try {
       html = await buscar(BASE + pagina, { texto: true, tentativas: 2, timeoutMs: 25000 });
       if (!html) throw new Error('pagina nao encontrada');
-    } catch {
+    } catch (erro) {
+      if (/TLS|SSL/i.test(String(erro.cause?.code) + String(erro.cause?.message) + erro.message))
+        c.erro = 'TLS: falha ao estabelecer conexão segura com a UX Remote Talent';
       // O dominio caiu em 2 de 5 tentativas na medicao de 2026-08-25 (503 e 504).
       // Falha aqui nao derruba a rodada, so custa a pagina.
       c.falhas++; c.falhasConsulta = (c.falhasConsulta || 0) + 1;
@@ -206,16 +208,18 @@ export async function coletar() {
     await dormir(PAUSA_MS);
   }
 
+  c.detalhes = vistos.size;
+  c.falhasDetalhe = 0;
   for (const v of vistos.values()) {
     try {
       const html = await buscar(v.link, { texto: true, tentativas: 2, timeoutMs: 25000 });
       const d = lerDetalhe(html);
-      if (d) {
-        v.descricao = d;
-        v.descricaoPendente = false;
-      }
+      if (!d) throw new Error('Descrição indisponível');
+      v.descricao = d;
+      v.descricaoPendente = false;
     } catch {
       c.falhas++;
+      c.falhasDetalhe++;
     }
     await dormir(PAUSA_MS);
   }

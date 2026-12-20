@@ -57,6 +57,12 @@ __pycache__/
 
 # Aliases locais criados pelo bootstrap; modelos canônicos continuam rastreáveis.
 /vagas
+!/vagas/
+/vagas/*
+!/vagas/scripts/
+/vagas/scripts/*
+!/vagas/scripts/linkedin-blocos.mjs
+!/vagas/scripts/arquivar-fechadas.mjs
 /aplicacao
 /coleta
 /interface

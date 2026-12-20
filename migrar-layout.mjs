@@ -2,8 +2,20 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { pathToFileURL } from 'node:url';
 const raiz = path.resolve(process.argv[2] || '.');
-if(fs.existsSync(path.join(raiz,'vagas/src/compat-layout/conteudo.json'))) { const {bootstrap,recuperar}=await import('./vagas/src/compat-layout/bootstrap.mjs');console.log(JSON.stringify(process.argv[3]==='--recuperar'?recuperar(raiz):bootstrap(raiz)));process.exit(0); }
+if (fs.existsSync(path.join(raiz, 'vagas/src/compat-layout/conteudo.json'))) {
+  const { bootstrap, recuperar } = await import('./vagas/src/compat-layout/bootstrap.mjs');
+  const restaurar = process.argv[3] === '--recuperar';
+  const resultado = restaurar ? recuperar(raiz) : bootstrap(raiz);
+  const fichas = path.join(raiz, 'core/src/pastas-candidaturas.js');
+  if (!restaurar && fs.existsSync(fichas)) {
+    const { recuperarFichasAnteriores } = await import(pathToFileURL(fichas).href);
+    recuperarFichasAnteriores();
+  }
+  console.log(JSON.stringify(resultado));
+  process.exit(0);
+}
 const diario = path.join(raiz, 'local/migracao-layout.json');
 const mapaModelos=fs.existsSync(path.join(raiz,'core/config/modelos/mapa.json'))?JSON.parse(fs.readFileSync(path.join(raiz,'core/config/modelos/mapa.json'))):{};
 const nomeModelo=(g,n)=>(mapaModelos[g+'/'+n]||g+'/'+n.replace(/^modelo-/, '').replace(/^base-content_/, 'base_content_')).split('/').slice(1).join('/');

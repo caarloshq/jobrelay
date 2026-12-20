@@ -79,3 +79,22 @@ test('lerDetalhe so aceita texto de verdade', () => {
   const bom = '<div class="rich-text-block w-richtext"><p>' + 'a'.repeat(80) + '</p></div>';
   assert.ok(String(lerDetalhe(bom)).length > 40);
 });
+
+import { coletar } from '../src/fontes/uxremotetalent.js';
+import { conferirLeitura, estadosDaFonte, avisosDasFontes } from '../src/estado-fontes.js';
+
+test('falha TLS não conta como lista vazia', async t => {
+  t.mock.method(globalThis, 'fetch', async () => { throw new Error('fetch failed', { cause: { code: 'ERR_SSL_HANDSHAKE_FAILURE' } }); });
+  const r = await coletar();
+  conferirLeitura(r);
+  assert.match(avisosDasFontes(estadosDaFonte('UX Remote Talent', r))[0], /conexão segura/);
+});
+
+test('descrições ausentes sinalizam leitura parcial e preservam vagas', async t => {
+  t.mock.method(globalThis, 'fetch', async url => new Response(url.endsWith('.com/') ? HTML : '<div></div>'));
+  const r = await coletar();
+  conferirLeitura(r);
+  assert.equal(r.contador.parcial, true);
+  assert.equal(r.contador.falhasDetalhe, 2);
+  assert.equal(r.vagas.length, 2);
+});

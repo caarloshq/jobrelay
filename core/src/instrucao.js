@@ -1,7 +1,8 @@
 import { layout } from './layout.js';
 // Rascunho de adaptação. Gatilhos sugerem evidências; a descrição decide o desafio.
-import { readFileSync, mkdirSync, writeFileSync, existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { readFileSync, existsSync } from 'node:fs';
+import { join, relative } from 'node:path';
+import { componente, dirCandidaturas, nomePasta, pastaConhecida, comPastaCandidatura, gravarTexto } from './pastas-candidaturas.js';
 import { RAIZ, DIR_CONFIG } from './config.js';
 import { normalizarTexto, casaTermo } from './util.js';
 
@@ -9,7 +10,13 @@ const mapa = JSON.parse(readFileSync(join(DIR_CONFIG, 'mapa-enfase.json'), 'utf8
 
 /** Pasta da skill de curriculo, conforme a regra 5 do INSTRUCOES.md do projeto. */
 export const DIR_ADAPT = join(layout(join(RAIZ, '..')).skills, 'adapt-resume');
-export const DIR_BUILDS = join(DIR_ADAPT, 'builds');
+const raizInstalacao = join(RAIZ, '..');
+const moderno = existsSync(join(raizInstalacao, 'core', 'package.json'));
+const dirCurriculo = moderno ? join(raizInstalacao, 'local', 'curriculo') : DIR_ADAPT;
+export const DIR_BUILDS = join(dirCurriculo, 'builds');
+function argumento(valor) {
+  return "'" + valor.replaceAll("'", "'\\''") + "'";
+}
 
 export function slug(empresa) {
   return normalizarTexto(empresa || 'empresa')
@@ -29,7 +36,7 @@ export function baldesAcionados(vaga) {
 
 /** Le o base_content de quem esta rodando. Nunca seu por padrao — do idioma pedido. */
 export function carregarBaseContent(idioma = 'pt') {
-  const p = join(DIR_ADAPT, `base_content_${idioma}.json`);
+  const p = join(dirCurriculo, `base_content_${idioma}.json`);
   if (!existsSync(p)) return null;
   return JSON.parse(readFileSync(p, 'utf8'));
 }
@@ -57,14 +64,14 @@ export function realceDeBaldes(baldes, baseContent) {
   });
 }
 
-export function gerar(vaga, { idioma = 'pt', baseContent } = {}) {
+export function gerar(vaga, { idioma = 'pt', baseContent, pasta } = {}) {
   const dados = baseContent !== undefined ? baseContent : carregarBaseContent(idioma);
   const baldes = realceDeBaldes(baldesAcionados(vaga), dados);
-  const s = slug(vaga.empresa);
+  pasta ??= pastaConhecida(vaga) ?? join(dirCandidaturas, nomePasta('ID local', vaga));
   const pct = vaga.compatibilidade != null ? `${vaga.compatibilidade}/100` : 'sem semantico ainda';
   const base = `base_content_${idioma}.json`;
   const nome = dados?.name || 'Seu Nome';
-  const cargoAtual = dados?.experience?.[0]?.role || 'Cargo';
+  const nomePdf = [componente(nome, 'Seu Nome'), componente(vaga.titulo, 'Cargo'), componente(vaga.empresa, 'Empresa')].join(' - ') + '.pdf';
   const numerosTravados = dados?.numeros_travados || [];
   const regrasExtra = dados?.regras_extra || [];
 
@@ -135,10 +142,11 @@ export function gerar(vaga, { idioma = 'pt', baseContent } = {}) {
   linhas.push('## Após conferir contexto e autorização, gerar e verificar');
   linhas.push('');
   linhas.push('```bash');
-  linhas.push('cd "' + join(layout(join(RAIZ, '..')).skills, 'adapt-resume') + '"');
-  linhas.push(`cp ${base} builds/${s}/content.json    # cópia, a base fica intacta`);
-  linhas.push(`# aplicar o plano de ênfase acima em builds/${s}/content.json`);
-  linhas.push(`python3 generate_resume.py builds/${s}/content.json "../../Curriculo/${nome} - ${cargoAtual} - ${vaga.empresa || 'Empresa'}.pdf"`);
+  linhas.push('cd ' + argumento(pasta));
+  linhas.push(`# Criar content.json a partir da base e aplicar a adaptação aprovada.`);
+  linhas.push('test -e content.json || cp ' + argumento(relative(pasta, join(dirCurriculo, base))) + ' content.json');
+  linhas.push('# Se já houver um PDF, confira a versão e guarde a revisão em outra subpasta.');
+  linhas.push('test -e ' + argumento(nomePdf) + ' || python3 ' + argumento(relative(pasta, join(DIR_ADAPT, 'generate_resume.py'))) + ' content.json ' + argumento(nomePdf));
   linhas.push('```');
   linhas.push('');
   linhas.push('## Checklist antes de entregar');
@@ -157,16 +165,16 @@ export function gerar(vaga, { idioma = 'pt', baseContent } = {}) {
   return linhas.join('\n') + '\n';
 }
 
-/** Escreve o .md na pasta de builds da skill. Nao toca em nada mais. */
+/** Escreve a instrução na pasta da candidatura. Nao toca em nada mais. */
 export function escrever(vaga, opcoes) {
-  const s = slug(vaga.empresa);
-  const dir = join(DIR_BUILDS, s);
-  mkdirSync(dir, { recursive: true });
-  const p = join(dir, 'instrucao.md');
-  writeFileSync(p, gerar(vaga, opcoes));
-  return p;
+  return comPastaCandidatura(vaga, dir => {
+    const alvo = join(dir, 'instrucao.md');
+    gravarTexto(alvo, gerar(vaga, { ...opcoes, pasta: dir }));
+    return alvo;
+  });
 }
 
 export function jaExiste(vaga) {
-  return existsSync(join(DIR_BUILDS, slug(vaga.empresa), 'instrucao.md'));
+  const dir = pastaConhecida(vaga);
+  return Boolean(dir && existsSync(join(dir, 'instrucao.md')));
 }

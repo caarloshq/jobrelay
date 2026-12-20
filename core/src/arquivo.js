@@ -1,3 +1,4 @@
+import { refletirQuadro } from './pastas-candidaturas.js';
 // O leitor do estado das vagas. O padrão é o quadro local (data/quadro.json).
 // A instalação pode escolher Notion; nesse modo o leitor usa data/notion.json,
 // importado pelo agente, sem misturar status ou escrita com o quadro local.
@@ -64,7 +65,7 @@ export function espelhar(linhas) {
       url: l.url || antes.vagas[l.idExterno]?.url || null,
     };
   }
-  salvarEstado(ARQ, d, DIR_DADOS);
+  salvarEstado(ARQ, d, DIR_DADOS, undefined, refletirQuadro);
   return d;
 }
 
@@ -284,6 +285,6 @@ export function mesclar(linhas, { arquivo = ARQ, origem = 'local', pendenteNotio
   }
   dados.versao = 2;
   dados.sincronizadoEm = agora.toISOString();
-  salvarEstado(arquivo, dados, dirname(arquivo));
+  salvarEstado(arquivo, dados, dirname(arquivo), undefined, refletirQuadro);
   return dados;
 }

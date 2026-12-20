@@ -15,7 +15,7 @@ Use esta passada depois de conferir os fatos e antes de publicar um resumo, entr
 3. Preserve idioma, cargo, datas, empresas, números e termos técnicos verdadeiros. Não acrescente experiência para preencher lacunas.
 4. Quando faltar prova, registre o requisito em `gaps` ou peça a informação. Não converta ausência de prova em uma frase plausível.
 
-Não analise como texto autoral a descrição copiada do empregador, código, JSON de configuração, perguntas e alternativas literais do formulário ou registros internos. Revise apenas o texto que o JobRelay escreveu para alguém ler. Para currículo, leia `content.json` como fonte e extraia **somente** as frases autorais alteradas (`summary`, `headline`, linhas de skills/ferramentas e bullets) para um arquivo de revisão dentro de `local/curriculo/builds/<empresa>/`; passe esse arquivo ao verificador. Não rode o verificador no JSON bruto nem copie metadados, contatos ou perguntas.
+Não analise como texto autoral a descrição copiada do empregador, código, JSON de configuração, perguntas e alternativas literais do formulário ou registros internos. Revise apenas o texto que o JobRelay escreveu para alguém ler. Para currículo, leia `content.json` como fonte e extraia **somente** as frases autorais alteradas (`summary`, `headline`, linhas de skills/ferramentas e bullets) para um arquivo de revisão dentro de `local/candidaturas/<ID - Empresa - Cargo>/`; passe esse arquivo ao verificador. Não rode o verificador no JSON bruto nem copie metadados, contatos ou perguntas.
 
 ## Passada
 
@@ -43,4 +43,4 @@ Um exemplo pode servir para avaliar voz e ainda não responder à pergunta. Ness
 
 Use `Bloqueia` para fato inventado, requisito omitido ou afirmação sem fonte que mude a decisão; `Deveria` para clareza, repetição ou voz que prejudique a leitura; `Considera` para melhoria opcional. Se não houver alteração, diga quais itens foram verificados. Não invente uma falha para preencher a tabela.
 
-No currículo, a cópia `local/curriculo/builds/<empresa>/content.json` continua sob a skill `skills/adapt-resume/SKILL.md`, dona da base, do gerador e do verificador final. Histórico de respostas enviadas registra o que de fato saiu; revisão posterior corrige padrões reutilizáveis sem reescrever esse histórico.
+No currículo, a cópia `local/candidaturas/<ID - Empresa - Cargo>/content.json` continua sob a skill `skills/adapt-resume/SKILL.md`, dona da base, do gerador e do verificador final. Histórico de respostas enviadas registra o que de fato saiu; revisão posterior corrige padrões reutilizáveis sem reescrever esse histórico.

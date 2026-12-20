@@ -74,7 +74,8 @@ test('duas requisicoes fortes distintas ficam separadas; identidade fraca vira p
   const observacoes = [
     base(10000001, { titulo: '(1234) Senior Product Designer', urlCandidatura: url('743999000000011') }),
     base(10000002, { titulo: '(5678) Senior Product Designer', urlCandidatura: url('743999000000012') }),
-    base(10000003, { titulo: 'Senior Product Designer', urlCandidatura: url('743999000000013') }),
+    // O terceiro anúncio só tem identidade do LinkedIn, sem vínculo comprovado com o ATS.
+    base(10000003, { titulo: 'Senior Product Designer' }),
   ];
   const r = prepararLote({ observacoes });
   assert.equal(r.novas.length, 2);
@@ -312,8 +313,8 @@ test('alias ATS solto nao colapsa duas requisicoes diferentes', () => {
     evidenciaVinculo: 'texto sem par de URLs' });
   const b = base(50505050, { urlCandidatura: 'https://jobs.smartrecruiters.com/EmpresaExemplo/743999000000012-designer' });
   const r = prepararLote({ observacoes: [a, b] });
-  assert.equal(r.novas.length, 1);
-  assert.equal(r.pendencias.length, 1, 'empresa e cargo iguais exigem conferencia, sem colapsar por alias');
+  assert.deepEqual(r.novas.map(vaga => vaga.idExterno), ['smartrecruiters:743999000000011', 'smartrecruiters:743999000000012']);
+  assert.equal(r.pendencias.length, 0);
   assert.equal(r.duplicatas.length, 0);
   assert.ok(!r.novas[0].idsAlternativos.includes('smartrecruiters:743999000000012'));
 });

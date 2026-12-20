@@ -27,7 +27,7 @@ Leia isto antes de confiar em qualquer promessa deste arquivo. O `critic` pegou 
 | Gerar currículo PDF **e DOCX** | ✅ `generate_resume.py`, formato pela extensão. `reportlab` e `python-docx` instalados |
 | Modelo de e-mail para enviar o currículo | ✅ `skills/adapt-resume/modelos-email.md`, seis modelos. **Texto pronto, envio na mão** |
 | Currículo automático acima de 75% | ✅ corte em `local/config/perfil.json`, executado na rodada |
-| Currículo no card | ⚠️ o card do quadro mostra resumo, gaps e link; o PDF fica em `local/curriculo/builds/<empresa>/` |
+| Currículo no card | ⚠️ o card do quadro mostra resumo, gaps e link; o PDF fica em `local/candidaturas/<ID - Empresa - Cargo>/` |
 | **Candidatar-se pelo navegador** | ⚠️ **manual, conduzido pelo Claude no Chrome dele.** Não há código: segue `../aplicacao/README.md` mais o Chrome logado. Gupy, InHire e LinkedIn são permitidos; conferir comportamento atual no navegador |
 | Perfil de respostas de formulário | ✅ `../aplicacao/PERFIL.md`. Fatos e autorizações; composição e conferência em `../aplicacao/README.md` |
 | Banco de perguntas de formulário | ✅ `../aplicacao/RESPOSTAS.md`, editável em Markdown. Aprovação tem escopo; reutilização conforme `../aplicacao/README.md` |

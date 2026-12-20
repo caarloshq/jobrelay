@@ -72,4 +72,6 @@ Use Node.js **22.23.4 ou mais recente** para o pacote completo. O núcleo de col
 
 O motor fica em `core/`, a interface em `app/`, os procedimentos em `skills/` e os guias em `docs/`. Seus dados, configurações, respostas e materiais ficam em `local/`. As entradas usuais preparam essa estrutura automaticamente antes de operar; não é preciso executar um migrador manualmente no fluxo normal.
 
+Os currículos base ficam em `local/curriculo/`. Ao entrar no quadro, a vaga ganha uma pasta como `local/candidaturas/0001 - Empresa - Cargo/`. Abra `Ficha.md` para consultar o anúncio e a etapa. Os documentos preparados para a vaga ficam nessa mesma pasta.
+
 Quem atualiza da 1.5.3 confirma a release pelo comando que já usa. A conversão termina na próxima entrada normal, com preservação e conferência dos dados. As verificações de atualização e onboarding continuam obrigatórias. Pastas antigas mantidas por compatibilidade não são a fonte pessoal atual; use os caminhos em `local/`. `cd vagas` continua como fachada de comandos. Consulte [o procedimento e os bloqueios](ATUALIZAR.md) antes de declarar a instalação atualizada.

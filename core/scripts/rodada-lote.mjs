@@ -6,6 +6,7 @@ import { layout } from '../src/layout.js';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { configuracaoFeed } from '../src/linkedin-feed-config.js';
+import { consolidarColeta } from '../src/coleta-unica.js';
 import { operarLote, resumoColeta, resumoAplicacao, resumoColeta2Fora, linhaProgressoAplicacao, resumoRodada } from '../src/rodada-lote.js';
 import { aplicacaoAutorizada } from '../src/autorizacao-aplicacao.js';
 import { lerJsonSeguro } from '../src/persistencia.js';
@@ -21,7 +22,7 @@ try {
   }
   const args = entrada ? lerJsonSeguro(path.resolve(entrada)) : JSON.parse(fs.readFileSync(0, 'utf8'));
   if (!args || Array.isArray(args) || typeof args !== 'object') throw new Error('ENTRADA_INVALIDA');
-  const textos = { resumo_rodada: resumoRodada, resumo_coleta: resumoColeta, resumo_aplicacao: resumoAplicacao, resumo_coleta2_fora: resumoColeta2Fora, progresso_aplicacao: linhaProgressoAplicacao, resumoRodada };
+  const textos = { resumo_unico: entrada => JSON.stringify(consolidarColeta(entrada)), resumo_rodada: resumoRodada, resumo_coleta: resumoColeta, resumo_aplicacao: resumoAplicacao, resumo_coleta2_fora: resumoColeta2Fora, progresso_aplicacao: linhaProgressoAplicacao, resumoRodada };
   if (Object.hasOwn(textos, acao)) {
     process.stdout.write(`${textos[acao](args)}\n`);
   } else {
@@ -31,8 +32,10 @@ try {
     if (path.resolve(dados) === locais.dados) garantirFichas(dados);
     const politicaAutonomia = lerJsonSeguro(path.join(locais.dados, 'politica-autonomia.json'), { modoCandidatura: 'mapear' });
     // A coleta 2 existe só onde o LinkedIn assistido está ligado (config/linkedin-feed.json).
-    if (acao === 'iniciar' && args.coleta2Habilitada === undefined) {
-      args.coleta2Habilitada = configuracaoFeed().habilitado === true;
+    if (acao === 'iniciar') {
+      args.coleta2Habilitada = configuracaoFeed().habilitado && args.coleta2Habilitada !== false;
+    } else if (acao === 'coleta2_decidir' && args.decisao === 'aceita' && !configuracaoFeed().habilitado) {
+      throw new Error('LINKEDIN_DESLIGADO');
     }
     const resultado = operarLote(dados, acao, args, { modoCandidatura: politicaAutonomia.modoCandidatura,
       autorizadoCandidatura: aplicacaoAutorizada(locais.dados, locais.config), consultarFila: () => args.filaAtual,

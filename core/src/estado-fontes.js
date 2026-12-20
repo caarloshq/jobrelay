@@ -50,6 +50,7 @@ export function avisosDasFontes(estados) {
   return estados.filter(e => e.erro).map(e => {
     const nome = NOMES[e.fonte] || e.fonte;
     if (e.estado === 'parcial') return `${nome}: só parte da fonte foi lida nesta rodada.`;
+    if (e.erro.startsWith('TLS:')) return `${nome}: não foi possível ler as vagas porque a conexão segura falhou.`;
     if (e.erro === VAZIA) return `${nome}: o site respondeu sem nenhuma vaga e pode ter mudado.`;
     return `${nome}: não foi possível ler as vagas nesta rodada.`;
   });

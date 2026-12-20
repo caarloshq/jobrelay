@@ -3,8 +3,33 @@
 Os caminhos de arquivos e comandos deste guia partem da raiz do projeto. Execute os comandos npm em `core/`. As fontes editáveis pertencem a `local/aplicacao/`; a inicialização pelo `migrar-layout.mjs` cria essa área a partir dos modelos neutros, sem concluir o onboarding nem autorizar candidaturas.
 
 Antes de navegar no LinkedIn, seguir [a cadência e a interrupção por limites](../core/LINKEDIN-LIMITES.md). O procedimento vale para todas as frentes e não comprova liberação de acesso.
+## A pessoa aprova cada resposta aberta antes do envio
 
-Leia o [fluxo vigente da rodada](../core/FLUXO-DA-RODADA.md): regras no início, confirmação de atualização, coleta salva/conferida antes de aplicar, revisor por candidatura, pergunta da coleta 2 depois da aplicação e aplicação automática das novas somente quando modo e opt-in desta instalação estão ativos. Melhorias opcionais vêm somente depois da fila. O fluxo governa a sequência; este documento conserva os procedimentos especializados.
+Na nova candidatura, registre em `pacoteRespostas.campos` todas as perguntas de texto e as respostas na ordem do formulário. Marque `aberta: true` quando o portal pedir um relato ou método, inclusive em campos curtos. Use o Perfil para dados objetivos. Entregue o pacote como `candidatura` e peça a revisão de escrita independente.
+
+Se o plano mostrar `cartoesPendentes`, preencha sem enviar e siga com as outras vagas. No fechamento, o controlador principal consulta os cartões em `core/`, com o token da operação ativa em `VAGAS_OPERACAO_TOKEN`. Não exponha o token no chat.
+
+```bash
+npm run -s operacao -- cartoes --dados ../local/data
+```
+
+Mostre um cartão interativo por vez, com empresa, vaga, pergunta e texto completo. Ofereça **Aprovar**, **Ajustar** e **Recusar**. Se o chat não oferecer botões, peça uma decisão por escrito. Espere a escolha. Use os valores de `id`, `entregaId` e `versao` do cartão exibido e a referência real da interação. O exemplo abaixo mostra o formato.
+
+```bash
+npm run -s operacao -- decidir_cartao --dados ../local/data --json '{"id":"ID_DO_CARTAO","entregaId":"ID_DA_ENTREGA","versao":1,"decisao":"aprovar","referencia":"chat:ID_DA_INTERACAO"}'
+```
+
+- `aprovar` vale só para o texto exibido. Consulte os demais cartões antes de marcar a entrega como pronta.
+- `ajustar` devolve a tarefa ao preparo. Envie outra entrega com a revisão incrementada e `substituiId` da anterior. Repita a revisão de escrita e apresente os novos cartões.
+- `recusar` encerra a tarefa sem envio.
+
+Se faltar uma resposta, prepare o rascunho e peça revisão antes de oferecer um cartão. Se o formulário mudar, refaça a entrega e a revisão. Antes da intenção, releia os campos e forneça em `preflight.campos` a lista de pares `pergunta` e `texto` na mesma ordem. Não copie os valores do pacote para simular essa leitura. Não inclua senhas ou códigos de acesso.
+
+O pedido “envia” só vale para a lista identificada na conversa. Preservam-se a ativação das candidaturas, a revisão, as confirmações exigidas e o registro do recibo. A aprovação de uma resposta não autoriza o clique.
+
+
+
+Leia o [fluxo vigente da rodada](../core/FLUXO-DA-RODADA.md): regras no início, confirmação de atualização, coleta salva/conferida antes de aplicar, revisor por candidatura, leitura opcional do LinkedIn em paralelo às fontes automáticas após aceite e aplicação automática das novas somente quando modo e opt-in desta instalação estão ativos. Melhorias opcionais vêm somente depois da fila. O fluxo governa a sequência; este documento conserva os procedimentos especializados.
 
 Esta é a entrada independente para preparar, preencher e acompanhar candidaturas já selecionadas. Leia [as regras de respostas](#protocolo-de-respostas), [o perfil](../../local/aplicacao/PERFIL.md), [as respostas abertas](../../local/aplicacao/RESPOSTAS.md) e o histórico da vaga. A [coleta](../coleta/README.md) é uma frente separada; a aplicação não dispara fontes, Apify nem uma rodada.
 
@@ -93,6 +118,13 @@ acionável e pendências que realmente exigem a pessoa; o objetivo permanece
 ativo se ainda houver trabalho autorizado ou decisão necessária pendente.
 
 ### Antes de abrir o navegador
+
+#### Retomada, fatos e comprovante
+
+- Identifique a requisição oficial antes de reabrir. No Workday, a URL da publicação e a rota localizada de candidatura podem ter caminhos diferentes e o mesmo ID. O identificador inclui o tenant. Se a sessão expirar, reautentique pela via autorizada e confira a mesma requisição em Minhas candidaturas antes de recomeçar. Reaproveite dados e anexos verificados. Diante de clique sem recibo, encaminhe à conferência, sem repetir o clique.
+- Aplique a decisão confirmada mais recente para o escopo. A opção e o idioma devem corresponder à pergunta viva. O comando `node core/scripts/gerir-respostas.mjs --consultar-fato '<JSON>'` lê o Perfil validado. A entrada aceita `pergunta`, `ids`, `alternativas` e `multisselecao`. Registre fatos aprovados em `confirmacoes.operacionais_formulario` com `natureza: "fato"`, `rotulos`, `valor`, `fonte`, `data`, `escopo` e, quando houver recorte, `ate`. Use ID canônico para decisão específica e `geral` somente para fato de alcance geral. Ausência, conflito ou opção diferente mantêm a pergunta pendente.
+- Um pedido explícito de aplicar vale para a vaga ou a lista identificada e continua disponível durante o preparo da mesma versão. Resposta isolada como “Ok” precisa estar vinculada à pergunta original. Para aceite obrigatório já decidido, confirme o mesmo texto e finalidade. Se a tela pedir novo tratamento de dados, banco de talentos, autodeclaração voluntária, autorização material ou assinatura, preserve o texto literal e a ação exigida pela ferramenta. Continue nas outras vagas quando o caso exigir resposta.
+- `confirmar` e `reconciliar` recebem `provaRef` de um JSON local sob o diretório de dados, com `tentativaId`, `vagaId`, `linkVaga`, `url`, `observadoEm` e `texto` do status observado. No Workday, inclua `requisicao` e use a linha da própria vaga em Minhas candidaturas. Para uma tela de sucesso que omite a requisição, a tentativa deve ter `preflight.anuncioUrl` da vaga oficial e a observação deve registrar a transição daquele fluxo com `mesmaNavegacao: true`. Portal desconhecido sem ID verificável, erro, rascunho e tela de etapas mantêm o estado em conferência.
 
 1. Ler o perfil e o banco segundo `local/aplicacao/RESPOSTAS.md`. Campo conhecido é reutilizado
    apenas dentro de seu contexto; `aprovada: true` não basta sem texto final,

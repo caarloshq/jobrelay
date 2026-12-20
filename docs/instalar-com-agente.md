@@ -9,7 +9,7 @@ Este caminho é opcional. Recomendamos Node.js 22.23.4 ou mais recente, Python 3
 ```bash
 git clone https://github.com/caarloshq/jobrelay.git jobrelay
 cd jobrelay
-git switch -c instalacao v1.7.1
+git switch -c instalacao v1.8.0
 cd vagas
 npm run setup
 ```

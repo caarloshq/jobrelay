@@ -1,3 +1,5 @@
+import { requisicaoWorkday } from '../workday.js';
+
 // Ponte da camada 2 para a camada 1: a URL entrega o id, entao o dedupe
 // contra a coleta por API e exato e nao por similaridade de texto.
 //
@@ -16,6 +18,8 @@ export function extrair(url) {
   }
   const host = u.hostname.replace(/^www\./, '');
   const partes = u.pathname.split('/').filter(Boolean);
+  const workday = requisicaoWorkday(url);
+  if (workday) return { fonte: 'Workday', idExterno: workday.canonico, empresa: workday.tenant };
 
   // Um post/share/activity identifica a publicacao, nao a requisicao.
   if ((host === 'linkedin.com' || host.endsWith('.linkedin.com'))

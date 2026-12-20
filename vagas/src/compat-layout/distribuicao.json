@@ -1,6 +1,6 @@
 {
   "contrato": 1,
-  "payloadSha256": "1bd89221c1fdd661156dcce623827c99f3404145574137faaa8eefdc3c9ed8e6",
+  "payloadSha256": "ae5cd5d445423d7dd9a1d4976e5acc9b61a672489192cb978b40ccfedd726060",
   "arquivos": [
     {
       "path": ".agents/skills/aplicar/SKILL.md",
@@ -44,7 +44,7 @@
     },
     {
       "path": ".gitignore",
-      "sha256": "217131a0301622a1714194572b47d93b2112dd7c223fdaf2002a93cd5590f2eb",
+      "sha256": "47c179741dad8a0587b1f53e6dbb5e4e3f19005474cce8aafb0edeacc313994f",
       "mode": "0o644"
     },
     {
@@ -54,7 +54,7 @@
     },
     {
       "path": "AGENTS.md",
-      "sha256": "3f39380becc0ffa65d59c78c4beba9837dac3ae978545d329dc88462ec74495b",
+      "sha256": "8d1a41b396ee2426eb60151a1fefdc6435ac6b12fd15a444e06a3cd362c5e4f5",
       "mode": "0o644"
     },
     {
@@ -65,11 +65,6 @@
     {
       "path": "CLAUDE.md",
       "sha256": "2c40e084890b1956396b45b382144b187c0aa55740e5baa4206afc7affb4a744",
-      "mode": "0o644"
-    },
-    {
-      "path": "CURRENT-CONTEXT.md",
-      "sha256": "2029f8622cddfa6bdcb5f2bf86bb8b3da2f9932fcd85bf238baf24d06d1ee053",
       "mode": "0o644"
     },
     {
@@ -84,7 +79,7 @@
     },
     {
       "path": "ONBOARDING.md",
-      "sha256": "83dbe8553fc115a45de520f8921acf368893b0aece2ddb0d147dc379afce91fa",
+      "sha256": "353648bb57915a1d2a2194b44a97a73fa5ce1657ec46cef69f68ad672b5c9f84",
       "mode": "0o644"
     },
     {
@@ -94,7 +89,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "c2f8da625e63ed37af474e3d97c7a0f1383bf06b2983889c6610c2a2b9fdcebe",
+      "sha256": "5ac64e425e51e8e3b756a36be6345423387f5497a313bbc23d2d7935678424ed",
       "mode": "0o644"
     },
     {
@@ -249,7 +244,7 @@
     },
     {
       "path": "docs/instalar-com-agente.md",
-      "sha256": "4ae9873eea8195f35a943e2559661b3cfc29c0b47cea8f6b6d0269b186f0ae3e",
+      "sha256": "5f9ec487139cee5ded3094ad31408e57409d97c34d3c6741b8592aa779a8d751",
       "mode": "0o644"
     },
     {
@@ -304,7 +299,7 @@
     },
     {
       "path": "docs/revisao-escrita.md",
-      "sha256": "c80c68cd1d39ef8ce554ce5d9f4729bb9b9abe127bf5485f4561031d4d3e3348",
+      "sha256": "2e45a5c88045122f847b98b796ac2d60a691d03ac340b4d7d2de37fc49f425c8",
       "mode": "0o644"
     },
     {
@@ -579,27 +574,27 @@
     },
     {
       "path": "vagas/AGENTS.md",
-      "sha256": "148afb9771f13a14059120f641ed4cdd7c5cec7b36d71bdb117387760842d63e",
+      "sha256": "a47a2c5f7170fd248a8a6c80d6845e8dc11c6ab9139b1530869cefa618151109",
       "mode": "0o644"
     },
     {
       "path": "vagas/COORDENACAO-FRENTES.md",
-      "sha256": "7414baf92e4d56c0fdc3634edcad895f04637cdb5bf68575afc32b1b563f7c13",
+      "sha256": "cc34f16fe4e7c4ca811777b35a467f41a7a0f4204ae34b22e461e95d820e07c9",
       "mode": "0o644"
     },
     {
       "path": "vagas/FLUXO-DA-RODADA.md",
-      "sha256": "b3695eba3ae9dfabe87bbbf38977cd8acdacccbbacad059eb1585c7669843d97",
+      "sha256": "efff42c7f270f8a97d50084865126a4254415f2eb03154fdc04886694abaefd2",
       "mode": "0o644"
     },
     {
       "path": "vagas/OPERACAO-MULTIAGENTE.md",
-      "sha256": "a8b5959e4c7db04d73adb7fd65e4e56a01e651194f9da10bc0d278fc63860189",
+      "sha256": "c33bd8257d905dd790d33be11b1b726b74dbcb6a372862fca6ec7d081fd33b56",
       "mode": "0o644"
     },
     {
       "path": "vagas/README.md",
-      "sha256": "6c30a98f56fa606d92f57b906658ad11fefa817e584f32c0b2e141af1a42f772",
+      "sha256": "05e2cf27d91bca3e208b990205104e5dc27a04dd1ebedfc80f53b3c4757ffecb",
       "mode": "0o644"
     },
     {
@@ -609,12 +604,12 @@
     },
     {
       "path": "vagas/REVISOR-RESPOSTAS.md",
-      "sha256": "c2d716d0902821051247c99c0e93a8cf0e004a072a5d3d2d7fef2982095eabba",
+      "sha256": "503702e8817af68d6f0f4b7fd0999bc2076f23405836fb953f1de46fab75da0e",
       "mode": "0o644"
     },
     {
       "path": "vagas/RODADA-DIARIA.md",
-      "sha256": "c5307beb5926090efc0a82e7429682428335f70e48f3f280ce97cc3b6e28e334",
+      "sha256": "73224dc83948c3f5e99e7e3a95e64f65acdf7eeba32a65d8a531806c3c8e0497",
       "mode": "0o644"
     },
     {
@@ -689,12 +684,12 @@
     },
     {
       "path": "vagas/docs-fontes.md",
-      "sha256": "6d710b77ec2f200540657757361f0d76fb232f88fa8cc27aee04ad09ffb504a2",
+      "sha256": "a8c055fdd25ed36b85860e156ad7095977ead47f01d48121f8f9dfd417e2a60a",
       "mode": "0o644"
     },
     {
       "path": "vagas/docs-importadas.md",
-      "sha256": "be24dc36ab3d25fa7a44c197715b74113be083ae639205b479f98d3afe8f4710",
+      "sha256": "c6a81fc7d6769a96b0932c1ee2ed422e98a7a0f62394de4d64765b1da8fe09a0",
       "mode": "0o644"
     },
     {
@@ -704,12 +699,17 @@
     },
     {
       "path": "vagas/package.json",
-      "sha256": "bf4f9147bc8eeea80c10f0e6769d6c4cc0fab31f91996a59387d58def89ec8ab",
+      "sha256": "b28ce05b99e7af8cb18f7cbacca6a6bff0d689cbbd2521e7fa1fe3951bf31d57",
       "mode": "0o644"
     },
     {
       "path": "vagas/scripts/apify.mjs",
       "sha256": "b0dba990bb07abd3b0bd857072863f27d74994e1deeaf397d9e60c2a64fbd2c4",
+      "mode": "0o644"
+    },
+    {
+      "path": "vagas/scripts/arquivar-fechadas.mjs",
+      "sha256": "c7c2c8d03ba5b370ecf1d52dbe91394a198b998815393fb1c3f9116defc0a641",
       "mode": "0o644"
     },
     {
@@ -800,6 +800,11 @@
     {
       "path": "vagas/scripts/lib-captura.mjs",
       "sha256": "dee4a0b58a27a0faeb75da3975102b5e6bd7a72d6563f1781dea927247ff17cd",
+      "mode": "0o644"
+    },
+    {
+      "path": "vagas/scripts/linkedin-blocos.mjs",
+      "sha256": "5cac1d7a1d57ce97a4ef815e08a65ddb8a5441c5667533acb43f21c98bdecd05",
       "mode": "0o644"
     },
     {
@@ -944,12 +949,12 @@
     },
     {
       "path": "vagas/src/compat-layout/conteudo.json",
-      "sha256": "1bd89221c1fdd661156dcce623827c99f3404145574137faaa8eefdc3c9ed8e6",
+      "sha256": "ae5cd5d445423d7dd9a1d4976e5acc9b61a672489192cb978b40ccfedd726060",
       "mode": "0o644"
     },
     {
       "path": "vagas/src/compat-layout/conteudo.sha256",
-      "sha256": "1bc7a14dd7dadba46b102c1fe0eeb5d89d461f61e951a5404de2d8c2d885dbe6",
+      "sha256": "481b407bad0354150e86ff18c166f5859c3ce23888bbb3ebd37d4c6dcc3a7d78",
       "mode": "0o644"
     },
     {
@@ -969,7 +974,7 @@
     },
     {
       "path": "vagas/src/dedupe.js",
-      "sha256": "9a9df7cacbce5713ad705a2e6a96da4609e2248330e566f0da7b685403bf9169",
+      "sha256": "bafe81e9bb82ddec9713bdb76f315d8e7a128037df18c17a60d36989ca7ee1b1",
       "mode": "0o644"
     },
     {

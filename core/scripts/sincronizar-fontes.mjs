@@ -34,12 +34,12 @@ export const ARQUIVOS_COMPARTILHADOS = Object.freeze([
   'test/autonomia-captura.test.js',
   'scripts/operacao.mjs', 'test/operacao.test.js',
   'src/fontes-registro.js', 'src/fontes/ats.js', 'src/fontes/gringas.js',
-  'src/fontes/uxjobs.js', 'src/fontes/portais.js', 'src/fontes/importadas.js', 'src/versao-git.js',
+  'src/fontes/uxjobs.js', 'src/fontes/portais.js', 'src/fontes/importadas.js', 'src/fontes/velrino.js', 'src/versao-git.js',
   'config/catalogo-fontes.json', 'config/fontes-portais.json',
   'config/fontes-importadas.json', 'config/fontes-gringas.json',
   'scripts/fontes.mjs', 'scripts/verificar-fontes.mjs', 'src/versao-produto.js', 'test/versao-produto.test.js',
   'scripts/sincronizar-fontes.mjs', 'test/fontes-novas.test.js', 'test/importadas.test.js',
-  'test/gringas.test.js', 'test/uxjobs.test.js', 'test/uxjobs-security.test.js', 'test/providers-unknown.test.js',
+  'test/gringas.test.js', 'test/uxjobs.test.js', 'test/uxjobs-security.test.js', 'test/providers-unknown.test.js', 'test/velrino.test.js',
   'test/versao-git.test.js', 'test/sincronizar-fontes.test.js', 'docs-fontes.md', 'docs-importadas.md',
   'src/fontes/careerops/LICENSE', 'src/fontes/careerops/CREDITO.md', 'src/fontes/careerops/user-agent.mjs',
 ]);
@@ -51,7 +51,7 @@ const CAMINHO_PROVIDER = /^src\/fontes\/careerops\/providers\/[a-z0-9_-]+\.(mjs|
 const NOMES = Object.freeze({
   gupy: 'Gupy', remotar: 'Remotar', inhire: 'InHire', vagasremotas: 'Vagas Remotas',
   colunatech: 'Coluna Tech', vagasux: 'Vagas UX', arc: 'Arc', uxremotetalent: 'UX Remote Talent',
-  uxjobs: 'UX Jobs', linkedin: 'LinkedIn', greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby',
+  uxjobs: 'UX Jobs', velrino: 'Velrino Jobs', linkedin: 'LinkedIn', greenhouse: 'Greenhouse', lever: 'Lever', ashby: 'Ashby',
   workable: 'Workable', smartrecruiters: 'SmartRecruiters', builtin: 'Built In', remotli: 'Remotli',
   weworkremotely: 'We Work Remotely', jobicy: 'Jobicy', torre: 'Torre', remoteok: 'RemoteOK',
   cryptocurrencyjobs: 'Crypto Jobs', remotive: 'Remotive', workingnomads: 'Working Nomads',

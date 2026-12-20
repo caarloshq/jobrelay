@@ -15,6 +15,37 @@ const falhar = codigo => { throw new Error(codigo); };
 const linha = valor => typeof valor === 'string' && valor.trim() && !/[\r\n\u0000-\u001f]/.test(valor) ? valor.trim() : falhar('CAMPO_MENSAGEM_INVALIDO');
 export function formatarMensagemOperacao(evento, contexto = {}) {
   if (Object.hasOwn(FIXAS, evento)) return FIXAS[evento];
+  if (evento === 'plano_preparacao') {
+    const { adicionadas, preparar, criar, reutilizar, motivo } = contexto;
+    const quantidade = n => Number.isSafeInteger(n) && n >= 0;
+    if (![adicionadas, preparar].every(quantidade) || preparar < 1 || preparar > adicionadas) falhar('CONTAGENS_INCOMPATIVEIS');
+    const origem = adicionadas === 1 ? 'A única vaga nova entrou na fila.' : `${adicionadas} vagas novas entraram na fila.`;
+    const alvo = preparar === 1 ? 'uma candidatura' : `${preparar} candidaturas`;
+    let texto = `${origem} Vou preparar ${alvo} agora.`;
+    if (criar !== undefined || reutilizar !== undefined) {
+      if (![criar, reutilizar].every(quantidade) || criar + reutilizar !== preparar) falhar('CONTAGENS_INCOMPATIVEIS');
+      const curriculos = n => n === 1 ? '1 currículo' : `${n} currículos`;
+      const acoes = [];
+      if (criar) acoes.push(`criar ${curriculos(criar)}`);
+      if (reutilizar) acoes.push(`usar ${curriculos(reutilizar)} ${reutilizar === 1 ? 'já preparado' : 'já preparados'}`);
+      texto += ` Vou ${acoes.join(' e ')}.`;
+    }
+    const restantes = adicionadas - preparar;
+    if (restantes) texto += ` ${restantes === 1 ? 'A outra vaga fica' : `As outras ${restantes} vagas ficam`} na fila. ${linha(motivo)}`;
+    return texto;
+  }
+  if (evento === 'prontas_para_aval') {
+    const { vagas } = contexto;
+    if (!Array.isArray(vagas) || !vagas.length) falhar('CAMPO_MENSAGEM_INVALIDO');
+    const itens = vagas.map(v => {
+      const cargo = linha(v?.cargo), empresa = linha(v?.empresa);
+      const link = linha(v?.curriculo);
+      if (!/^(https?:\/\/|\/(?!\/))/.test(link) || /[<>]/.test(link)) falhar('LINK_CURRICULO_INVALIDO');
+      return { vaga: `${cargo} na ${empresa}`, curriculo: `[Ver currículo](<${link}>)` };
+    });
+    if (itens.length === 1) return `A candidatura para ${itens[0].vaga} está pronta para sua revisão.\n\n${itens[0].curriculo}\n\nVocê autoriza o envio?`;
+    return `Estas candidaturas estão prontas para sua revisão.\n\n${itens.map(item => `- ${item.vaga} · ${item.curriculo}`).join('\n')}\n\nQuais você autoriza enviar?`;
+  }
   if (evento === 'envios_fim') return contexto.pendentes
     ? '✅ Terminei esta etapa de envio para vagas.\n\nAs vagas que dependem de alguma ação sua continuam salvas como pendentes. Elas serão retomadas quando houver o que falta.'
     : '✅ Terminei os envios para as vagas autorizadas. Os resultados estão registrados no quadro.';

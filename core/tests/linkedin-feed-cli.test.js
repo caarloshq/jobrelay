@@ -69,7 +69,7 @@ function fixture(t, modo = 'notion') {
 function ok(r) { assert.equal(r.status, 0, r.stderr); return JSON.parse(r.stdout); }
 
 // No público a configuração não vem de VAGAS_DIR_CONFIG; o aceite do LinkedIn está coberto em linkedin-feed-sessao.test.js.
-test('entrada respeita aplicação isolada/opt-out; relógio real da CLI não aceita injeção', { skip: 'o público ainda não lê VAGAS_DIR_CONFIG' }, t => {
+test('entrada respeita aplicação isolada/opt-out; relógio real da CLI não aceita injeção', t => {
   const f = fixture(t);
   assert.equal(ok(f.cli('planejar', '--frente', 'aplicacao')).acao, 'desabilitada');
   assert.equal(existsSync(join(f.dados, 'linkedin-feed')), false);

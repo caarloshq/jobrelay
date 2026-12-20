@@ -13,7 +13,7 @@ SEMPRE que a pessoa pedir algo sobre currículo neste projeto: montar a base pel
 
 ## Arquivos desta skill
 
-Os caminhos de dados abaixo partem da raiz da instalação. O código fica em `skills/adapt-resume/`; as bases, materiais e cópias por vaga ficam em `local/curriculo/`. Não ler snapshots de compatibilidade em `Skills/adapt-resume/` como fonte pessoal atual.
+Os caminhos de dados abaixo partem da raiz da instalação. O código fica em `skills/adapt-resume/`; as bases e os materiais ficam em `local/curriculo/` e as adaptações em `local/candidaturas/<ID - Empresa - Cargo>/`. Não ler snapshots de compatibilidade em `Skills/adapt-resume/` como fonte pessoal atual.
 
 - `local/curriculo/base_content_en.json` / `local/curriculo/base_content_pt.json` — **currículo base editável** (fonte única de verdade). Chegam **vazios/placeholder** — a primeira coisa a fazer é montar a base de verdade, ver "Montando a base pela primeira vez" abaixo. É a partir daqui que se adapta depois. Não sobrescrever.
 - `generate_resume.py` — gerador. Lê um JSON e produz o PDF ou o DOCX, pela extensão da saída. O PDF sai pelo `render_pdf.py`, o modelo aprovado em 14 de Setembro de 2026: cabeçalho centralizado, coluna única, Helvetica, marcadores em hífen, contatos clicáveis, espaçamento compacto com corpo de 10 pt e texto corrido entre as duas páginas. **Não editar o estilo nem recriar o modelo:** adapte o JSON. O DOCX tem layout próprio e não é visualmente equivalente ao PDF. ⚠️ O modelo **não imprime** `core_skills`, `certifications` nem `award`: o resumo sai só em prosa, e certificação entra no texto do resumo ou de um bullet se for provada. Os campos continuam no JSON porque o radar e o DOCX os leem.
@@ -83,7 +83,7 @@ Uma confirmação legítima fora da base exige campo, fonte, data e alcance em `
 ## Processo (depois que a base já existe)
 
 1. **Olhar o currículo atual primeiro.** Carregar a base no idioma alvo e, se útil, abrir o PDF atual. Esse é o ponto de partida: adapta-se a partir dele, não se recria do zero.
-2. **Copiar** a base para `local/curriculo/builds/<empresa>/content.json` e editar só essa cópia. Nunca mexer na base.
+2. **Copiar** a base para `local/candidaturas/<ID - Empresa - Cargo>/content.json` e editar só essa cópia. Nunca mexer na base.
 3. **Só então olhar o contexto adicional** (descrição da vaga). Extrair: cargo e senioridade, domínio, skills obrigatórias, ferramentas citadas, palavras-chave repetidas, idioma.
 4. **Adaptar sem inventar** (só reordenar, realçar e reescrever com sinônimos verdadeiros, sempre em cima do conteúdo atual):
    - `core_skills` e `skills_line`: mover para frente as skills que a vaga mais pede.
@@ -92,23 +92,23 @@ Uma confirmação legítima fora da base exige campo, fonte, data e alcance em `
    - `headline`: pode reordenar a ênfase desde que todo termo seja verdadeiro e já presente no perfil.
    - `tools_line`: subir as ferramentas que a vaga cita, se a pessoa as tem.
    - Não mexer em datas, empresas, cargos, números, formação, certificações.
-   - Antes de gerar o arquivo, aplicar [`review-escrita`](../review-escrita/SKILL.md) às frases autorais alteradas na cópia por vaga. Extrair essas frases para um texto de revisão dentro de `local/curriculo/builds/<empresa>/`; não varrer `content.json` bruto. Conferir fatos e voz manualmente; o verificador mecânico só aponta indícios.
+   - Antes de gerar o arquivo, aplicar [`review-escrita`](../review-escrita/SKILL.md) às frases autorais alteradas na cópia por vaga. Extrair essas frases para um texto de revisão dentro de `local/candidaturas/<ID - Empresa - Cargo>/`; não varrer `content.json` bruto. Conferir fatos e voz manualmente; o verificador mecânico só aponta indícios.
 5. **Gerar** o PDF (tudo dentro do projeto):
    ```
-   python3 skills/adapt-resume/generate_resume.py local/curriculo/builds/<empresa>/content.json "local/curriculo/<Seu Nome> - <Cargo da Vaga> - <Empresa>.pdf"
+   python3 skills/adapt-resume/generate_resume.py "local/candidaturas/<ID - Empresa - Cargo>/content.json" "local/candidaturas/<ID - Empresa - Cargo>/<Seu Nome> - <Cargo da Vaga> - <Empresa>.pdf"
    ```
 6. **Verificar** antes de entregar:
    ```
-   python3 skills/adapt-resume/verificar_resume.py "<saída.pdf>" local/curriculo/builds/<empresa>/content.json
+   python3 skills/adapt-resume/verificar_resume.py "<saída.pdf>" "local/candidaturas/<ID - Empresa - Cargo>/content.json"
    ```
    Ele checa páginas ≤ 2, texto extraível por ATS, zero travessão, os números de `numeros_travados`, e se alguma data é mais larga que a coluna. Exit 1 se falhar. **Cole a saída** ao entregar.
 
-   **Nota de ATS: gate obrigatório em todo currículo de vaga.** Salvar o anúncio em `local/curriculo/builds/<empresa>/vaga.txt` e rodar:
+   **Nota de ATS: gate obrigatório em todo currículo de vaga.** Salvar o anúncio em `local/candidaturas/<ID - Empresa - Cargo>/vaga.txt` e rodar:
    ```
-   python3 skills/adapt-resume/verificar_resume.py "<saída.pdf>" local/curriculo/builds/<empresa>/content.json --vaga local/curriculo/builds/<empresa>/vaga.txt
+   python3 skills/adapt-resume/verificar_resume.py "<saída.pdf>" "local/candidaturas/<ID - Empresa - Cargo>/content.json" --vaga "local/candidaturas/<ID - Empresa - Cargo>/vaga.txt"
    ```
    O verificador mede a nota (porcentagem dos termos do anúncio presentes no PDF), sem contar benefícios, apresentação da empresa e aviso legal. Reprova abaixo de 80% (a faixa que os scanners de mercado recomendam vai de 75% a 90%) ou quando sobra termo ausente sem justificativa. Termo que não é fato vai para `decisoes.json`, campo `ausentesJustificados` (`{"termo": "motivo"}`), e continua contando contra a nota. Termo que o medidor pegou mas não é requisito vai para `naoRequisito` (lista) e sai da conta. Anúncio sem termo medido reprova. Para subir a nota, seguir [Como subir a nota de ATS](#como-subir-a-nota-de-ats).
-7. **Nomear e salvar**: `<Seu Nome> - <Cargo da Vaga> - <Empresa>.pdf` dentro de `local/curriculo/`. Usar o nome da pessoa configurado na instalação, o título do anúncio e o nome correto da empresa; não usar o cargo atual como substituto. Não acrescentar numeral de versão, data, ID, idioma ou outro sufixo ao nome. A mesma regra vale para DOCX. Se o nome já existir, preservar o arquivo existente e gerar o novo em `local/curriculo/<id-da-vaga>/` com o mesmo nome limpo; se essa pasta já contiver outra versão, usar uma subpasta de revisão, mantendo o nome do arquivo. Reutilizar um arquivo somente depois de conferir que corresponde à adaptação aprovada para aquela vaga. Não renomear históricos nem sobrescrever arquivos anteriores. Apresentar antes de considerar pronto.
+7. **Nomear e salvar.** Guarde o PDF ou DOCX e a carta na pasta indicada por `npm run instrucoes -- --id <id>`, em `local/candidaturas/<ID - Empresa - Cargo>/`. Use `<Seu Nome> - <Cargo da Vaga> - <Empresa>.pdf` com o título do anúncio. Confira o arquivo existente antes de reutilizá-lo e guarde revisões em uma subpasta. Para candidaturas anteriores, consulte também os caminhos históricos em `local/curriculo/` e o arquivo associado no registro da vaga. Apresente o documento antes de considerar pronto.
 
 ## Como subir a nota de ATS
 

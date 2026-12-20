@@ -11,8 +11,10 @@ export const ROTAS_CAPTURA = Object.freeze([
   Object.freeze({ rota: 'feed', metaSegundos: 180 }),
 ]);
 export const META_SEGUNDOS = ROTAS_CAPTURA.reduce((total, item) => total + item.metaSegundos, 0);
-// Lote capturado que ninguém integra há mais de 2 horas pode ser assumido por quem abriu a rodada (spec 016).
+// Uma sessão congelada pode mudar de dono. Sessão ativa precisa de uma liberação explícita.
 export const ABANDONO_LOTE_MS = 7_200_000;
+const posseParcialRecuperavel = (sessao, momento) => sessao.estado === 'parcial' &&
+  momento - iso(sessao.pausas?.at(-1)?.em || sessao.iniciadaEm) >= ABANDONO_LOTE_MS;
 
 // Sessões anteriores sem contrato de rotas preservam a janela total original.
 function progressoRotas(sessao) {
@@ -94,12 +96,14 @@ function comEscrita(p, fn) {
   lerJsonSeguro(p.controle, { contrato: 1, dias: {}, pendenteRunId: null }); // valida ancestrais
   return fn();
 }
-function acaoPlanejada(controle, dia) {
+function acaoPlanejada(controle, dia, momento) {
   if (controle.pendenteRunId) {
     const sessao = lerSessao(controle, controle.pendenteRunId);
     if (sessao.estado === 'integrada') falhar('CONTROLE_DIVERGENTE');
     // Abrir o LinkedIn exige o sim da pessoa (spec 015); integrar é trabalho local e não exige.
-    return { acao: sessao.estado === 'capturada' ? 'integrar' : 'retomar', ...(sessao.estado === 'capturada' ? {} : { requerAceite: true }), runId: sessao.runId, dia: sessao.dia, segundosAtivos: sessao.segundosAtivos, restantes: Math.max(0, META_SEGUNDOS - sessao.segundosAtivos), dono: sessao.dono, ...progressoRotas(sessao) };
+    return { acao: sessao.estado === 'capturada' ? 'integrar' : 'retomar', ...(sessao.estado === 'capturada' ? {} : { requerAceite: true }),
+      ...(sessao.dono && posseParcialRecuperavel(sessao, momento) ? { posseParcialRecuperavel: true } : {}),
+      runId: sessao.runId, dia: sessao.dia, segundosAtivos: sessao.segundosAtivos, restantes: Math.max(0, META_SEGUNDOS - sessao.segundosAtivos), dono: sessao.dono, ...progressoRotas(sessao) };
   }
   if (controle.dias[dia]) return { acao: 'dispensar', runId: controle.dias[dia], dia };
   return { acao: 'iniciar', requerAceite: true, dia, metaSegundos: META_SEGUNDOS, ...progressoRotas({ rotasCaptura: ROTAS_CAPTURA, intervalos: [], segundosAtivos: 0 }) };
@@ -110,7 +114,7 @@ export function planejar({ dirDados, frente = 'coleta', habilitado = true, fuso,
   if (frente !== 'coleta' || habilitado !== true) return { acao: 'desabilitada' };
   const data = instante(agora);
   const p = caminhos(dirDados);
-  return acaoPlanejada(lerControle(p), chaveDia(data, fuso));
+  return acaoPlanejada(lerControle(p), chaveDia(data, fuso), data);
 }
 
 export function consultar({ dirDados, runId, fuso, agora } = {}) {
@@ -130,7 +134,7 @@ export function executar({ dirDados, acao, dono, frente = 'coleta', fuso, agora,
   const p = caminhos(dirDados);
   return comEscritaCentral(dirDados, () => comEscrita(p, () => {
     const controle = lerControle(p);
-    const plano = acaoPlanejada(controle, dia);
+    const plano = acaoPlanejada(controle, dia, momento);
     if (acao === 'iniciar') {
       if (plano.acao !== 'iniciar') falhar('JANELA_JA_RESERVADA');
       const aceiteRef = texto(args.aceiteRef, 'aceiteRef');
@@ -148,7 +152,8 @@ export function executar({ dirDados, acao, dono, frente = 'coleta', fuso, agora,
     if (args.runId !== undefined && args.runId !== sessao.runId) falhar('RUN_DIVERGENTE');
     if (acao === 'retomar') {
       if (!['ativa', 'parcial', 'capturada'].includes(sessao.estado)) falhar('RETOMADA_INVALIDA');
-      if (sessao.dono && sessao.dono !== quem) falhar('POSSE_NEGADA');
+      const trocarDono = Boolean(sessao.dono && sessao.dono !== quem);
+      if (trocarDono && (!posseParcialRecuperavel(sessao, momento) || args.runId !== sessao.runId)) falhar('POSSE_NEGADA');
       // Janela que volta ao navegador precisa do sim da pessoa, inclusive a sessão já ativa; a integração (capturada) não.
       const aceiteRetomada = sessao.estado === 'capturada' ? null : texto(args.aceiteRef, 'aceiteRef');
       if (sessao.estado === 'ativa') return sessao;
@@ -162,7 +167,11 @@ export function executar({ dirDados, acao, dono, frente = 'coleta', fuso, agora,
       }
       if (momento < iso(sessao.pausas.at(-1)?.em || sessao.iniciadaEm)) falhar('RELOGIO_REGREDIU');
       const browserLiberadoRef = texto(args.browserLiberadoRef, 'browserLiberadoRef');
-      const handoffRef = sessao.dono === null ? texto(args.handoffRef, 'handoffRef') : null;
+      const handoffRef = sessao.dono === null || trocarDono ? texto(args.handoffRef, 'handoffRef') : null;
+      if (trocarDono) {
+        sessao.donoAnterior = sessao.dono;
+        sessao.assumidaEm = momento.toISOString();
+      }
       sessao.dono = quem;
       sessao.estado = 'ativa';
       sessao.segmentoInicioEm = momento.toISOString();

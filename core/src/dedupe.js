@@ -73,7 +73,35 @@ export function requisicaoDoTitulo(titulo) {
  *
  * @returns true quando os numeros existem nos dois lados e sao diferentes.
  */
+export function idsDeAnuncioConflitam(linkA, linkB) {
+  const ler = link => {
+    try {
+      const url = new URL(link);
+      const ids = new Map();
+      const rota = url.pathname.match(/\/(?:vagas?|jobs?(?:\/view)?)\/(\d+)(?:\/|$)/i);
+      // O LinkedIn atribui IDs diferentes ao republicar a mesma vaga por cidade.
+      if (rota && !/(^|\.)linkedin\.com$/i.test(url.hostname)) ids.set('rota', rota[1]);
+      for (const [nome, valor] of url.searchParams) {
+        const chave = nome.toLowerCase().replaceAll('_', '');
+        if (valor.trim() && ['jobid','ghjid','requisitionid','reqid','req'].includes(chave)) {
+          ids.set(chave === 'requisitionid' || chave === 'req' ? 'reqid' : chave, valor.trim());
+        }
+      }
+      return { host: url.hostname, ids };
+    } catch { return null; }
+  };
+  const a = ler(linkA), b = ler(linkB);
+  return Boolean(a && b && a.host === b.host &&
+    [...a.ids].some(([k,v]) => b.ids.has(k) && b.ids.get(k) !== v));
+}
+
 export function requisicoesConflitam(a, b) {
+  if (idsDeAnuncioConflitam(a?.link, b?.link)) return true;
+  const oficialA = extrair(a?.link);
+  const oficialB = extrair(b?.link);
+  if (oficialA && oficialA.fonte !== 'LinkedIn' && oficialA.fonte === oficialB?.fonte) {
+    return oficialA.idExterno !== oficialB.idExterno;
+  }
   const ra = requisicaoDoTitulo(a?.titulo);
   const rb = requisicaoDoTitulo(b?.titulo);
   return !!(ra && rb && ra !== rb);
@@ -136,6 +164,9 @@ const PRIORIDADE = {
   'UX Remote Talent': 5,
   Remotar: 4,
   Solta: 1,
+  // Vitrine em issues do GitHub: o link é da origem, mas o anúncio não é
+  // validado. Qualquer outra fonte com a mesma vaga vence e herda os aliases.
+  'Velrino Jobs': 0,
 };
 
 export function prioridade(fonte) {

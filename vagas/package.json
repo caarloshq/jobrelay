@@ -1,6 +1,6 @@
 {
   "name": "jobrelay",
-  "version": "1.7.1",
+  "version": "1.8.0",
   "private": true,
   "type": "module",
   "description": "JobRelay: busca de vagas, currículos e candidaturas com seu assistente de IA.",
@@ -8,11 +8,13 @@
     "node": ">=20"
   },
   "scripts": {
+    "arquivar:fechadas": "node scripts/arquivar-fechadas.mjs",
     "start": "node scripts/onboarding.mjs --abrir",
     "setup": "node scripts/setup.mjs",
     "doctor": "node scripts/doctor.mjs",
     "coletar": "node scripts/executar.mjs rodada",
     "rodada": "node scripts/executar.mjs rodada",
+    "iniciar": "node scripts/executar.mjs rodada --forcar",
     "test": "node --test --test-concurrency=1",
     "instrucoes": "node scripts/instrucoes.mjs",
     "test:rede": "VAGAS_REDE=1 node --test test/integracao.test.js",

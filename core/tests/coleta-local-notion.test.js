@@ -64,4 +64,13 @@ test('entrada principal coleta offline no modo Notion sem snapshot e preserva te
   assert.equal(rodada.sincronizacaoNotion.pendentes, 1);
   assert.equal(rodada.sincronizacaoNotion.referencia, 'data/fila-notion.json');
   assert.equal(JSON.parse(fs.readFileSync(path.join(dados, 'fonte-estado.json'))).fonte, 'notion');
+  salvar('politica-autonomia.json', { atualizarAutomaticamente: false });
+  const repetir = spawnSync('npm', ['run', '-s', 'iniciar', '--', '--sem-ddg'], {
+    cwd: root, encoding: 'utf8', timeout: 20000,
+    env: { ...process.env, NODE_OPTIONS: '--experimental-loader=' + pathToFileURL(loader).href,
+      VAGAS_DIR_DADOS: dados, VAGAS_SEM_ENV: '1', APIFY_TOKEN: '', APIFY_TASK: '' },
+  });
+  assert.equal(repetir.status, 0, repetir.stderr + repetir.stdout);
+  assert.match(repetir.stdout, /Fixture offline: 3 registros/);
+  assert.doesNotMatch(repetir.stdout, /Ja rodou hoje/);
 });

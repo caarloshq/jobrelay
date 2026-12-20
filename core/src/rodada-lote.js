@@ -70,6 +70,10 @@ function coletaLiberada(s) {
 }
 // Coleta 2 pendente de uma rodada agendada nunca terá resposta: vale sem_resposta.
 const coleta2Efetiva = s => s.coleta2.estado === 'pendente' && s.origem === 'agendada' ? { ...s.coleta2, estado: 'sem_resposta', provaRef: 'origem:agendada' } : s.coleta2;
+function aguardandoColeta(s) {
+  const feed = coleta2Efetiva(s);
+  return ['pendente', 'aceita'].includes(feed.estado) || (feed.aceiteRef && s.captura.estado === 'pendente');
+}
 function vagaConfirmada(v, atual, canonico) {
   return ['filaInicial', 'novaConfirmada', 'filaConferida', 'coleta2'].includes(v.origem) && atual.ids.includes(canonico(v.id));
 }
@@ -95,7 +99,7 @@ function plano(s, atual, dependencias = {}) {
     (v.origem !== 'coleta2' || autorizouNovas)).map(v => v.id)])].filter(i => !bloqueados.has(i) && !envioRegistrado(i)) : [];
   const independentes = aplicacaoAtiva ? vagas.filter(v => ['preparando', 'aguardando_revisao', 'revisada', 'liberada'].includes(v.estado) && !bloqueados.has(v.id) && !fechadaPorEnvio(v)).map(v => ({ id: v.id, estado: v.estado })) : [];
   const capturaPendente = !coletaLiberada(s);
-  const acionaveis = aplicacaoAtiva ? vagas.filter(v => !['enviada', 'descartada', 'adiada'].includes(v.estado) && !fechadaPorEnvio(v) && vagaConfirmada(v, atual, canonico) && (v.origem !== 'coleta2' || autorizouNovas)) : [];
+  const acionaveis = aplicacaoAtiva && !aguardandoColeta(s) ? vagas.filter(v => !['enviada', 'descartada', 'adiada'].includes(v.estado) && !fechadaPorEnvio(v) && vagaConfirmada(v, atual, canonico) && (v.origem !== 'coleta2' || autorizouNovas)) : [];
   const enviosRegistrados = vagas.filter(v => !['enviada', 'descartada', 'adiada'].includes(v.estado) && fechadaPorEnvio(v)).map(v => v.id);
   const acionaveisSemPendencia = acionaveis.filter(v => !bloqueados.has(v.id));
   const retomadas = acionaveisSemPendencia.filter(v => v.origem === 'filaInicial' || v.estado !== 'nao_percorrida');
@@ -107,10 +111,8 @@ function plano(s, atual, dependencias = {}) {
   const coleta2 = coleta2Efetiva(s);
   const coleta2Resolvida = !['pendente', 'aceita'].includes(coleta2.estado);
   const podeOferecerColeta2 = s.estado === 'ativa' && s.frentes.includes('coleta') && s.coleta2.estado === 'pendente' &&
-    s.origem !== 'agendada' && fronteiraOperacionalPronta;
-  // Motivos que impedem a pergunta enquanto valem; a rodada pode continuar e a pergunta voltar.
-  const motivoPendente = coleta2.estado !== 'pendente' ? null : !coletaLiberada(s) ? 'coleta_principal_nao_encerrada'
-    : aplicacaoAtiva && !(podePerguntar && perguntasConcluidas) ? 'aplicacao_nao_concluida' : null;
+    s.origem !== 'agendada';
+  const motivoPendente = null;
   const novasColeta2 = vagas.filter(v => v.origem === 'coleta2' && !['descartada', 'adiada'].includes(v.estado)).map(v => v.id);
   return { rodadaId: s.rodadaId, estado: s.estado, filaAtualRef: atual.provaRef, naoPercorridas, trabalhoIndependente: independentes,
     capturaPendente, podeAplicar: s.estado === 'ativa' && aplicacaoAtiva && acionaveisSemPendencia.length > 0,
@@ -225,6 +227,11 @@ export function operarLote(dirDados, acao, args = {}, entradas = {}) {
           if (registro.cobertura === 'parcial') registro.limiteRef = texto(args.limiteRef, 'LIMITE_COBERTURA_OBRIGATORIO');
           registro.idsIntegrados = novas.map(identidade => identidadeNoLote(s, identidade, canonico));
           acrescentar(s, novas, 'coleta2', atual.provaRef, canonico);
+          // A releitura da API pode ter visto o item antes da integração do feed.
+          for (const chave of registro.idsIntegrados) {
+            const vaga = s.vagas[chave];
+            if (vaga.origem === 'filaConferida' && vaga.estado === 'nao_percorrida') vaga.origem = 'coleta2';
+          }
         } else {
           registro.motivo = 'impedida';
           registro.acaoRef = texto(args.acaoRef, 'ACAO_NECESSARIA_OBRIGATORIA');
@@ -282,6 +289,8 @@ export function operarLote(dirDados, acao, args = {}, entradas = {}) {
         // ou em outro lote. confirmar_envio segue exigindo o aval exato deste lote, sem veto adicional.
         if ((['fixar', 'revisar', 'liberar_envio'].includes(acao) || (acao === 'atualizar' && args.estado === 'preparando')) &&
             dependencias.envioRegistrado(v.id)) erro('ENVIO_JA_REGISTRADO');
+        if (aguardandoColeta(s) && (['fixar', 'revisar', 'liberar_envio'].includes(acao) ||
+            (acao === 'atualizar' && ['preparando', 'aguardando_pessoa'].includes(args.estado)))) erro('COLETA_EM_ANDAMENTO');
         if (v.origem === 'coleta2' && (!s.coleta2.aplicarNovas?.provaRef ||
             dependencias.modoCandidatura !== 'chrome_assistido' || dependencias.autorizadoCandidatura !== true) &&
             ['fixar', 'revisar', 'liberar_envio', 'confirmar_envio', 'atualizar'].includes(acao)) erro('APLICAR_NOVAS_NAO_AUTORIZADO');
@@ -360,7 +369,13 @@ export function resumoColeta(entrada) {
   const fontes = (campos.avisosFontes || []).map(t => linhaUnica(t, 'AVISOS_FONTES_INVALIDOS'));
   if (fontes.some(t => /[—–]/.test(t))) erro('TRAVESSAO_NAO_PERMITIDO');
   const avisoFontes = fontes.length ? `\n\nFontes para conferir\n${fontes.map(t => `- ${t}`).join('\n')}` : '';
-  return `${titulo}\n\n${tabela}${aviso}${avisoFontes}${rodape(campos)}`;
+  let semNovas = '';
+  if (compativeis === 0 && pendentesGravacao === 0) {
+    if (encontradas === 0) semNovas = 'A busca terminou sem encontrar vagas nas fontes consultadas.';
+    else if (encontradas === 1) semNovas = 'Avaliei uma vaga, que ficou fora da fila nesta coleta.';
+    else semNovas = `Avaliei ${encontradas} vagas. Nenhuma entrou na fila nesta coleta.`;
+  }
+  return `${titulo}\n\n${tabela}${semNovas ? '\n\n' + semNovas : ''}${aviso}${avisoFontes}${rodape(campos)}`;
 }
 
 // Rodapé opcional dos resumos (spec 016): erros e o que precisa de a pessoa candidata, em linguagem de gente.

@@ -1,5 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { realceDeBaldes, gerar } from '../src/instrucao.js';
 
 // Fixture deliberadamente diferente do currículo seu — a prova de que
@@ -111,4 +116,56 @@ test('instrução exige seleção editorial, fontes e restrições sem converter
 test('não propaga trecho listado em nunca_citar do base_content', () => {
   const base = { nunca_citar: ['27[,.]7\\s*%'], experience: [{ company: 'Empresa Exemplo', bullets: ['Conversão de 27,7% para 37,7%'], bullets_temas: [['metricas']] }] };
   assert.equal(realceDeBaldes([{ id: 'metricas' }], base)[0].bullets.length, 0);
+});
+
+test('reserva ID numérico estável por instalação, inclusive com escritores concorrentes', async t => {
+  const raiz = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'jobrelay-ids-'));
+  t.after(() => fs.rmSync(raiz, { recursive: true, force: true }));
+  const dados = path.join(raiz, 'data');
+  const candidaturas = path.join(raiz, 'candidaturas');
+  fs.mkdirSync(dados);
+  fs.mkdirSync(path.join(candidaturas, '0007 - Anterior - Cargo'), { recursive: true });
+  const modulo = new URL('../src/instrucao.js', import.meta.url).href;
+  const script = 'const { escrever } = await import(process.argv[1]); console.log(escrever(JSON.parse(process.argv[2])));';
+  const executar = promisify(execFile);
+  const chamar = async (id, titulo = 'Designer', aliases = []) => {
+    const vaga = { idExterno: id, titulo, empresa: 'Acme', idsAlternativos: aliases };
+    const { stdout } = await executar(process.execPath, ['--input-type=module', '-e', script, modulo, JSON.stringify(vaga)], {
+      env: { ...process.env, VAGAS_DIR_DADOS: dados },
+    });
+    return path.basename(path.dirname(stdout.trim()));
+  };
+  const [a, repetida, b] = await Promise.all([chamar('origem:a'), chamar('origem:a'), chamar('origem:b')]);
+  assert.equal(a, repetida);
+  assert.notEqual(a, b);
+  assert.deepEqual([a, b].sort(), ['0008 - Acme - Designer', '0009 - Acme - Designer']);
+  assert.equal(await chamar('outra-fonte:100', 'Outro título', ['origem:a']), a);
+  assert.equal(await chamar('outra-fonte:100'), a);
+  assert.equal(fs.readdirSync(candidaturas).length, 3);
+});
+
+test('quadro cria Ficha.md antes do currículo e conserva anotações ao mover o card', async t => {
+  const raiz = fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), 'jobrelay-ficha-'));
+  t.after(() => fs.rmSync(raiz, { recursive: true, force: true }));
+  const dados = path.join(raiz, 'data');
+  fs.mkdirSync(dados);
+  const modulo = new URL('../src/quadro.js', import.meta.url).href;
+  const executar = promisify(execFile);
+  const codigo = `const q = await import(process.argv[1]);
+    const vaga = { idExterno: 'fonte:42', empresa: 'Acme', titulo: 'Designer', link: 'https://example.org/42' };
+    if (process.argv[2] === 'registrar') q.registrar([vaga]); else q.mover(vaga.idExterno, 'Aplicar');`;
+  const chamar = acao => executar(process.execPath, ['--input-type=module', '-e', codigo, modulo, acao], {
+    env: { ...process.env, VAGAS_DIR_DADOS: dados },
+  });
+  await chamar('registrar');
+  const pasta = path.join(raiz, 'candidaturas', '0001 - Acme - Designer');
+  assert.deepEqual(fs.readdirSync(pasta), ['Ficha.md']);
+  const ficha = path.join(pasta, 'Ficha.md');
+  assert.match(fs.readFileSync(ficha, 'utf8'), /ID: 0001[\s\S]*Empresa: Acme[\s\S]*Cargo: Designer[\s\S]*URL: https:\/\/example.org\/42[\s\S]*Etapa: Avaliar/);
+  fs.appendFileSync(ficha, '\nNota pessoal.\n');
+  await chamar('mover');
+  const alterada = fs.readFileSync(ficha, 'utf8');
+  assert.match(alterada, /Etapa: Aplicar/);
+  assert.match(alterada, /Nota pessoal/);
+  assert.deepEqual(fs.readdirSync(pasta), ['Ficha.md']);
 });

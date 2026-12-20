@@ -41,3 +41,13 @@ O assistente usa `node scripts/mensagem-operacao.mjs <evento>` na pasta `core/`,
 | Pós-checagem efetivamente concluída | `update_confirmado` | Versão verificada, dados preservados e nota integral ligada à release |
 
 Os contextos e nomes técnicos seguem o módulo executável. Para o recebimento, `registroAtualizado` e `abaFechada` só recebem `true` após a conferência correspondente. Para a atualização, o assistente não preenche booleans de sucesso para contornar uma checagem que falhou. O encerramento de envios usa os formatadores da rodada, que mantêm as validações internas; não montar outro resumo com números.
+
+## Mensagens que a pessoa recebe durante a rodada
+
+O agente que conversa com a pessoa publica cada mensagem no chat assim que o marco ocorre. Se outro agente fizer o trabalho, ele devolve o texto renderizado e a referência da evidência ao coordenador. O coordenador publica o texto antes de avançar para a próxima etapa. Confirme a publicação pela mensagem que chegou ao chat. Na retomada, confira a última mensagem entregue e as decisões já registradas.
+
+1. Ao encerrar cada coleta, publique a tabela de `resumo_coleta` com os números do mesmo lote. Quando a cobertura estiver incompleta, informe as fontes pendentes e o motivo. Reserve o título de conclusão para a cobertura conferida. Se nenhuma vaga entrou e há candidaturas anteriores que podem avançar com autorização, acrescente “Vou retomar as candidaturas que já estavam na fila.”
+2. Quando a seleção de vagas novas estiver definida e houver preparação autorizada, publique `plano_preparacao` antes de começar os currículos. Passe `adicionadas` (novas vagas gravadas) e `preparar` (quantas delas serão preparadas agora). Se outras ficarem na fila, passe em `motivo` uma frase completa que explique a decisão real. Inclua `criar` e `reutilizar` apenas quando souber o destino do currículo de cada candidatura selecionada. A coleta isolada e o modo de mapeamento terminam com o resultado da busca.
+3. Quando uma candidatura estiver revisada e precisar de autorização, publique `prontas_para_aval`. Passe em `vagas` a lista das candidaturas que aguardam a mesma decisão, cada uma com `cargo`, `empresa` e `curriculo` (link acessível à pessoa para a versão conferida). Avise assim que a primeira estiver pronta. Se várias já estiverem prontas, reúna-as numa mensagem. Em uma retomada, confira o aval vigente por vaga e versão antes de incluir uma pergunta. Se faltar o acesso ao currículo, resolva a entrega do arquivo antes de pedir o aval. A pergunta só solicita autorização. O envio continua sujeito às conferências da aplicação.
+
+Use o mesmo comando de mensagens de operação indicado acima para os dois eventos novos.

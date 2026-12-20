@@ -8,13 +8,11 @@ Na coleta 2, abrir os anúncios um por vez, sem disparar todas as abas juntas. S
 
 ## A pergunta antes da coleta 2
 
-A captura é a **coleta 2**: vem depois da coleta principal e da aplicação, e só começa com o sim da pessoa. Antes de abrir o LinkedIn, o assistente faz uma pergunta clicável com o texto exato "Quer continuar com a coleta 2 (LinkedIn assistido)?" e duas opções, "Sim, continuar" e "Não, fechar sem a coleta 2". O sim vale só para a janela assistida: não autoriza Apify, preenchimento nem envio.
+A leitura opcional do LinkedIn começa em paralelo às fontes automáticas após o aceite. O motor conserva a chave interna `coleta2`. Antes de abrir o LinkedIn, o assistente faz uma pergunta clicável com o texto exato "Quer incluir a leitura do LinkedIn nesta coleta?" e duas opções, "Sim, continuar" e "Não, usar só as fontes automáticas". O sim vale só para a janela assistida: não autoriza Apify, preenchimento nem envio.
 
 | Situação | O que fazer |
 |---|---|
-| Aplicação terminou, mesmo com pendências | Perguntar |
-| Aplicação ainda aberta ou coleta principal não encerrada | Não perguntar; o resumo diz por quê |
-| Sem aplicação instalada ou em modo mapear | Perguntar logo depois da coleta principal |
+| Rodada manual com captura ativada | Perguntar no início, inclusive se a aplicação estiver desligada |
 | Rodada agendada ou sem ferramenta de pergunta | Não perguntar nem rodar; registrar `sem_resposta` |
 | LinkedIn desligado em `local/config/linkedin-feed.json` | Não existe coleta 2: sem pergunta e sem linha no resumo |
 | `planejar` devolve `dispensar` | Janela de hoje já feita; sem pergunta |
@@ -25,13 +23,21 @@ Depois do sim humano, iniciar a sessão `linkedin:feed` com a referência em `ac
 
 ## Distribuição e links da janela
 
-Novos lotes usam 30 minutos de atividade: Jobs 15 minutos, busca de postagens 12 minutos e feed 3 minutos, nessa ordem. Jobs usa rota `jobs`, postagens `postagens` e feed `feed`. O plano usa `cargo_alvo` e `profissao` do onboarding desta instalação, sem profissão fixa no código. Termos de `consultas_estreitas` e `titulo_aceito` só ampliam as pesquisas depois de confirmar a profissão e ajustar o arquivo de palavras-chave; não herde exemplos de outra pessoa. `planejar` e `status` mostram `consultasPerfil`, com URLs de Jobs e postagens que preservam os títulos por encoding. Configure localização, período e senioridade pela interface conforme o perfil desta instalação. O feed não oferece filtro por esses termos: sua composição depende da conta, e não se promete pesquisa por profissão nessa rota. Use https://www.linkedin.com/jobs/, https://www.linkedin.com/search/results/content/ e https://www.linkedin.com/feed/ como entradas, ajustando os filtros pela interface.
+Novos lotes usam até 30 minutos de atividade: Jobs 15 minutos, busca de postagens 12 minutos e feed 3 minutos, nessa ordem. Jobs usa rota `jobs`, postagens `postagens` e feed `feed`. O plano usa `cargo_alvo` e `profissao` do onboarding desta instalação, sem profissão fixa no código. Termos de `consultas_estreitas` e `titulo_aceito` só ampliam as pesquisas depois de confirmar a profissão e ajustar o arquivo de palavras-chave; não herde exemplos de outra pessoa. `planejar` e `status` mostram `consultasPerfil`, com URLs de Jobs e postagens que preservam os títulos por encoding. Configure localização, período e senioridade pela interface conforme o perfil desta instalação. O feed não oferece filtro por esses termos: sua composição depende da conta, e não se promete pesquisa por profissão nessa rota. Use https://www.linkedin.com/jobs/, https://www.linkedin.com/search/results/content/ e https://www.linkedin.com/feed/ como entradas, ajustando os filtros pela interface.
 
 O controle exige a rota em cada intervalo e confere as três metas. Um intervalo não atravessa a troca de rota. Pausas, análise e espera por UI não contam. O agente registra provas e métricas por rota; tempo declarado não comprova atividade real. Lotes antigos sem metas por rota conservam o contrato original, sem reinterpretar o passado.
 
 ## Capturar primeiro, conferir depois
 
-Seguir [Coordenação das frentes](../core/COORDENACAO-FRENTES.md) quando ambas estiverem selecionadas. Um único controlador opera o navegador compartilhado. A coleta 2 só começa depois da aplicação, então não disputa o navegador com ela. Preservar o lote nas pausas e retomadas.
+Seguir [Coordenação das frentes](../core/COORDENACAO-FRENTES.md) quando ambas estiverem selecionadas. Um único controlador opera o navegador compartilhado. O agente do LinkedIn usa a extensão do Chrome logado e entrega os resultados ao coordenador. Sem extensão ou login, registrar impedimento e prosseguir com as fontes disponíveis. Preservar o lote nas pausas e retomadas.
+
+A cada rolagem, ler só os cartões públicos. Expandir o texto quando possível, guardar o link do post, os anúncios e links de comentários pertinentes. Excluir mensagens privadas antes de produzir JSON. Enviar por stdin para `node core/scripts/linkedin-blocos.mjs <runId> <jobs|postagens|feed>`. Exemplo de bloco filtrado.
+
+```json
+{"filtrado":true,"segundos":5,"itens":[{"texto":"Vaga de design","idade":"3d","postLink":"https://example.org/posts/1","linksOferta":["https://example.org/jobs/1"],"linksComentarios":[]}]}
+```
+
+Usar `data` ISO quando conhecida. Priorizar sete dias em cada rota, incluir `1w` e parar ao encontrar um bloco inteiro de itens antigos, a partir de `2w` nas datas aproximadas. Um item antigo isolado não encerra um bloco misto. Ao receber `parar`, passar à próxima rota e registrar o motivo e a cobertura parcial indicada. Consultar o mesmo comando com `--consultar` para recuperar a posição e os itens já lidos. Se a janela de uma semana terminar antes do teto, registrar `esgotar_rota` com a rota, o número de buscas e a evidência. O registro por bloco complementa o controle de sessão e a integração do lote. Não repetir a janela para integrar.
 
 Executar os comandos em `vagas/`. `npm run linkedin:feed -- planejar` informa se deve iniciar, retomar, integrar ou dispensar a janela diária. `status` consulta o lote. `iniciar`, `observar`, `intervalo`, `pausar`, `liberar`, `retomar` e `concluir` recebem `--dono` e, quando exigido, `--arquivo` com o JSON da ação. Não usar credenciais ou dados pessoais nos argumentos. O comando não controla navegador ou chama MCP.
 

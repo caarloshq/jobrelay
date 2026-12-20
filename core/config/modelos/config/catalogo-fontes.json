@@ -59,6 +59,13 @@
       "nicho": "design"
     },
     {
+      "id": "velrino",
+      "nome": "Velrino Jobs",
+      "modo": "coletor",
+      "arquivo": "src/fontes/velrino.js",
+      "nicho": "configuravel"
+    },
+    {
       "id": "linkedin",
       "nome": "LinkedIn",
       "modo": "coletor",

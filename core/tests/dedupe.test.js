@@ -205,3 +205,21 @@ test('reconciliarCache nao mexe em vagas de empresas diferentes', () => {
   assert.equal(Object.keys(vagas).length, 2);
   assert.equal(removidos.length, 0);
 });
+
+test('uma campanha comum não une anúncios diferentes no mesmo portal', () => {
+  const vagas = ['12345','54321'].map((id,i) => ({
+    idExterno:'ats:'+id, fonte:'Teste', titulo:'Product Designer', empresa:'Exemplo',
+    link:'https://jobs.example/vaga?ref=linkedin2026&'+(i?'job_id':'jobId')+'='+id
+  }));
+  assert.equal(juntar(vagas).vagas.length,2);
+});
+
+test('IDs no caminho de anúncio prevalecem sobre campanha e cargo comuns', () => {
+  for (const rota of ['vaga','jobs/view','job']) {
+    const vagas = ['12345','54321'].map(id => ({
+      idExterno:'ats:'+id, fonte:'Teste', titulo:'Designer', empresa:'Exemplo',
+      link:'https://jobs.example/'+rota+'/'+id+'?ref=linkedin2026'
+    }));
+    assert.equal(juntar(vagas).vagas.length,2);
+  }
+});

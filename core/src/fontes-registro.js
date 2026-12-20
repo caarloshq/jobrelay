@@ -11,6 +11,7 @@ import * as ats from './fontes/ats.js';
 import * as gringas from './fontes/gringas.js';
 import * as portais from './fontes/portais.js';
 import * as importadas from './fontes/importadas.js';
+import * as velrino from './fontes/velrino.js';
 export function perfilDeDesign(perfil = {}, palavras = {}) {
   const cargo = String(perfil.cargo_alvo || '').trim();
   const texto = cargo || Object.keys(palavras.titulo_aceito || {}).join(' ');
@@ -27,8 +28,9 @@ export function combinarCatalogo(versao, pessoal = { fontes: [] }) {
     ...[...proprias.values()].filter(f => !daVersao.has(f.id) && !APOSENTADAS.has(f.id)),
   ] };
 }
-export function criarFontes({ empresasAts = [], perfil = {}, palavras = {} } = {}) {
-  const fontes = [gupy, remotar, inhire, vagasremotas, colunatech];
+export function criarFontes({ empresasAts = [], perfil = {}, palavras = {}, buscarVelrino } = {}) {
+  const fontes = [gupy, remotar, inhire, vagasremotas, colunatech,
+    { NOME: velrino.NOME, coletar: () => velrino.coletarDe({ perfil, palavras, ...(buscarVelrino ? { buscarJson: buscarVelrino, pausaMs: 0 } : {}) }) }];
   if (perfilDeDesign(perfil, palavras)) fontes.push(arc, uxremotetalent, uxjobs);
   fontes.push({ NOME: ats.NOME, coletar: () => ats.coletar(empresasAts) }, gringas,
     { NOME: portais.NOME, coletar: () => portais.coletar({ incluirDesign: perfilDeDesign(perfil, palavras), foco: perfil.mercado?.foco || 'ambos' }) }, importadas);

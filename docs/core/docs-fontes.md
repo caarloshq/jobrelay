@@ -1,6 +1,6 @@
 # Fontes de vagas: configuração e paridade
 
-O catálogo em `config/catalogo-fontes.json` registra **41 capacidades**: 9 coletores, 5 APIs por empresa, 20 providers internacionais, 5 descobertas em páginas públicas e 2 importações opcionais. Esse número não representa 41 fontes ativas, acessíveis ou validadas ao vivo. Uma fonte pode exigir configuração, estar desativada, não servir ao perfil ou recusar a requisição.
+O catálogo em `config/catalogo-fontes.json` registra **42 capacidades**: 10 coletores, 5 APIs por empresa, 20 providers internacionais, 5 descobertas em páginas públicas e 2 importações opcionais. Esse número não representa 42 fontes ativas, acessíveis ou validadas ao vivo. Uma fonte pode exigir configuração, estar desativada, não servir ao perfil ou recusar a requisição.
 
 `src/fontes-registro.js` reúne os módulos usados pela rodada. Os critérios continuam em `config/perfil.json` e `config/palavras-chave.json`; ter o mesmo código de fontes em duas instalações não exige ter o mesmo currículo, profissão, salário ou lista de empresas.
 
@@ -27,7 +27,7 @@ A comparação verifica as capacidades do catálogo e hashes dos módulos compar
 
 | Grupo | Fontes | Comportamento |
 |---|---|---|
-| Coletores locais | Gupy, Remotar, InHire, Vagas Remotas, Coluna Tech | Módulos próprios, sujeitos aos dados publicados e aos filtros do projeto. |
+| Coletores locais | Gupy, Remotar, InHire, Vagas Remotas, Coluna Tech, Velrino Jobs | Módulos próprios, sujeitos aos dados publicados e aos filtros do projeto. |
 | Nichos de design | Arc, UX Remote Talent, UX Jobs | O registro inclui esses módulos quando `cargo_alvo` indica design/UX/UI. Com cargo vazio, usa os títulos aceitos para essa decisão. |
 | LinkedIn | LinkedIn via Apify | Fluxo existente e separado das novas importações. Pode iniciar Actor/Task e consumir créditos quando configurado; não execute uma rodada só para testar o catálogo. |
 | APIs por empresa | Greenhouse, Lever, Ashby, Workable, SmartRecruiters | Exigem empresas e seus identificadores em `config/empresas-ats.json`. Não pesquisam todas as empresas do serviço. |
@@ -42,6 +42,16 @@ As entradas ficam em `config/fontes-portais.json`, com `id` e `enabled`. Dribbbl
 A descoberta considera apenas links do domínio e do formato de vaga previstos pelo respectivo portal. Usa descrições e outros atributos quando há dados estruturados; sem descrição, marca leitura pendente. Os anúncios encontrados permanecem sem validação de disponibilidade e exigem conferência de região e do anúncio original antes da candidatura.
 
 HTTP 403, falhas, limites ou redirecionamentos recusados aparecem como indisponibilidade. HTML sem links verificáveis pode significar conteúdo dinâmico ou alteração da página, não ausência de vagas. Esses estados descrevem o tratamento do código, não uma medição atual de saúde de VanHack, Trampos, Dribbble ou Wellfound. Não há contorno de login, CAPTCHA ou bloqueio do site.
+
+### Velrino Jobs
+
+A fonte lê as issues públicas do repositório GitHub `velrino/jobs` sem token. Ela participa da rodada nos três focos de mercado. Para desligá-la, inclua `Velrino Jobs` em `fontes_desligadas`, no `perfil.json`.
+
+- Cada termo consulta o título de issues abertas com a etiqueta `work:remote`. A fonte usa `consultas_estreitas`, depois as chaves de `titulo_aceito` ou, na ausência de ambas, `cargo_alvo`. A rodada aplica os filtros de cargo e senioridade da instalação.
+- A consulta usa até quatro termos e duas páginas de até 50 resultados por termo. Se alguma consulta respondeu, respostas incompletas, cortes de cobertura e falhas nas demais consultas deixam a fonte como `parcial`. Ao receber HTTP 403 ou 429, a fonte interrompe as consultas seguintes. O resultado fica `vazia` quando todas as consultas terminam completas e sem resultados, e `erro` quando nenhuma consulta responde com sucesso.
+- A fonte usa `Job title` e `Company` para identificar a vaga. Na descrição, reúne responsabilidades, requisitos, remuneração em texto e condições de trabalho. A data de publicação vem de `Published on`.
+- A localização passa pelo filtro regional das fontes internacionais. Ele aceita vagas para Brasil, América Latina, Américas ou com elegibilidade mundial. A localização ausente fica para conferência.
+- A vaga precisa ter um link para o anúncio original. O motor mantém a URL da issue como referência e registra a vaga como pendente de conferência. Quando outra fonte traz o mesmo anúncio, o motor dá prioridade a essa fonte e preserva o identificador do GitHub.
 
 ### Lever e outras ATS
 

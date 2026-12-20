@@ -3,7 +3,7 @@
 export const FRENTES = Object.freeze(['coleta', 'aplicacao']);
 // A coleta 2 (LinkedIn assistido, spec 015) é uma frente interna: não se escolhe na política.
 const INTERNAS = Object.freeze([...FRENTES, 'coleta2']);
-export const PERGUNTA_COLETA2 = 'Quer continuar com a coleta 2 (LinkedIn assistido)?';
+export const PERGUNTA_COLETA2 = 'Quer incluir a leitura do LinkedIn nesta coleta?';
 
 export function normalizarFrentes(frentes = FRENTES) {
   if (!Array.isArray(frentes) || !frentes.length || new Set(frentes).size !== frentes.length ||
@@ -11,20 +11,21 @@ export function normalizarFrentes(frentes = FRENTES) {
   return FRENTES.filter(f => frentes.includes(f));
 }
 
-export function planejarFrentes({ frentes, modoCandidatura = 'mapear', autorizadoCandidatura = false, capacidade = 4, origem = 'manual' } = {}) {
+export function planejarFrentes({ frentes, coleta2Habilitada = false, modoCandidatura = 'mapear', autorizadoCandidatura = false, capacidade = 4, origem = 'manual' } = {}) {
   if (!Number.isInteger(capacidade) || capacidade < 1 || capacidade > 4) throw new Error('CAPACIDADE_INVALIDA: informe de 1 a 4 posições operacionais disponíveis.');
   if (!['mapear', 'chrome_assistido'].includes(modoCandidatura)) throw new Error('MODO_CANDIDATURA_INVALIDO');
   if (!['manual', 'agendada'].includes(origem)) throw new Error('ORIGEM_INVALIDA');
   const selecionadas = normalizarFrentes(frentes);
   const aplicacaoAutorizada = modoCandidatura === 'chrome_assistido' && autorizadoCandidatura === true;
   const ativas = selecionadas.filter(f => f !== 'aplicacao' || aplicacaoAutorizada);
+  const assistida = coleta2Habilitada === true && ativas.includes('coleta');
   return {
     selecionadas, ativas, capacidadeTotal: capacidade, maximoPorFrente: Math.min(2, capacidade),
-    paralelo: false,
+    paralelo: assistida && capacidade > 1 && origem === 'manual',
     // Coleta principal primeiro; a aplicação vem depois dela (spec 015). Retomadas continuam antes das novas, dentro da aplicação.
     ordem: ativas,
     origem,
-    coleta2: ativas.includes('coleta') ? { depoisDaAplicacao: true, exigeAceite: true, pergunta: PERGUNTA_COLETA2, semRespostaNaAgendada: true } : null,
+    coleta2: assistida ? { depoisDaAplicacao: false, exigeAceite: true, pergunta: PERGUNTA_COLETA2, semRespostaNaAgendada: true } : null,
     priorizaRetomadas: ativas.includes('aplicacao'),
     exigeConfirmacaoPorVaga: ativas.includes('aplicacao'),
     exigeFechamentoColeta: false,
@@ -60,11 +61,10 @@ export class CoordenadorFrentes {
   frenteAtiva(frente) {
     return INTERNAS.includes(frente) && (frente === 'coleta2' ? Boolean(this.plano.coleta2) : this.plano.ativas.includes(frente));
   }
-  // A coleta 2 só começa depois que a principal fechou, e fecha uma vez, em separado.
+  // A janela da extensão é independente do retorno das APIs.
   barrada(frente) {
     if (frente === 'coleta' && this.coletaFechada) return 'COLETA_JA_ENCERRADA';
     if (frente === 'coleta2' && this.coleta2Fechada) return 'COLETA2_JA_ENCERRADA';
-    if (frente === 'coleta2' && !this.coletaFechada) return 'COLETA_PRINCIPAL_ABERTA';
     if (frente === 'coleta2' && !this.coleta2Aceite) return 'COLETA2_SEM_ACEITE';
     return null;
   }
@@ -85,12 +85,12 @@ export class CoordenadorFrentes {
   }
   /** Registra o sim da pessoa. Sem ele a coleta 2 não executa nem pega o navegador. */
   autorizarColeta2(provaRef) {
-    if (!this.coletaFechada) throw new Error('COLETA_PRINCIPAL_ABERTA');
+    if (!this.plano.coleta2 || this.plano.origem === 'agendada') throw new Error('FRENTE_DESABILITADA');
     if (typeof provaRef !== 'string' || !provaRef.trim()) throw new Error('ACEITE_COLETA2_OBRIGATORIO');
     this.coleta2Aceite = provaRef.trim();
   }
   concluirColeta2(recibo) {
-    if (!this.coletaFechada) throw new Error('COLETA_PRINCIPAL_ABERTA');
+    if (this.barrada('coleta2')) throw new Error(this.barrada('coleta2'));
     if (this.reservasNavegador.coleta2 || this.ativos.coleta2 || this.fila.some(t => t.frente === 'coleta2')) throw new Error('COLETA2_AINDA_ATIVA');
     if (!reciboValido(recibo)) throw new Error('FECHAMENTO_COLETA2_OBRIGATORIO');
     this.coleta2Fechada = true;
@@ -129,8 +129,7 @@ export class CoordenadorFrentes {
   }
 }
 
-/** Ordem da rodada (spec 017): coleta principal, aplicação (retomadas antes das novas), perguntas,
- * coleta 2 e, se houver opt-in de aplicação nesta instalação, aplicação das novas elegíveis.
+/** API e LinkedIn opcional em paralelo. Aplicação somente após reunirmos os resultados.
  * Callbacks da coleta 2, todos opcionais:
  *  - coleta2Dispensada(ctx): motivo ('linkedin_desligado', 'ja_feita_hoje') ou null. Vem antes de qualquer pergunta.
  *  - perguntarColeta2(ctx): { decisao: 'sim' | 'nao', provaRef }. Ausente, ou rodada agendada: sem resposta.
@@ -162,39 +161,36 @@ export async function executarFrentes(opcoes, { coletar, aplicar, coleta2Dispens
       return false;
     }
   };
-  let aplicacaoConcluida = !plano.ativas.includes('aplicacao');
-  for (const frente of plano.ordem) {
-    const ok = await rodar(frente, frente === 'coleta' ? 'coleta' : 'retomadas_e_novas_confirmadas', frente === 'coleta' ? coletar : aplicar);
-    if (frente === 'aplicacao') aplicacaoConcluida = ok;
-  }
+  const api = plano.ativas.includes('coleta') ? rodar('coleta', 'coleta', coletar) : null;
   let coleta2 = null;
+  let novas = 0;
   if (plano.coleta2) {
     const fora = (motivo, estado = 'dispensada') => ({ estado, motivo });
     let motivoDispensa = null;
-    try { motivoDispensa = typeof coleta2Dispensada === 'function' ? await coleta2Dispensada(contexto('coleta2')) : null; } catch { motivoDispensa = null; }
+    try { motivoDispensa = await coleta2Dispensada?.(contexto('coleta2')); }
+    catch { motivoDispensa = 'verificacao_indisponivel'; }
     if (motivoDispensa) coleta2 = fora(motivoDispensa);
-    else if (!coletaEncerrada) coleta2 = fora('coleta_principal_nao_encerrada');
-    else if (!aplicacaoConcluida) coleta2 = fora('aplicacao_nao_concluida');
     else if (plano.origem === 'agendada' || typeof perguntarColeta2 !== 'function') coleta2 = fora('sem_resposta', 'sem_resposta');
+    else if (!plano.paralelo) coleta2 = fora('capacidade_insuficiente', 'impedida');
     else {
-      let resposta = null;
+      let resposta;
       try { resposta = await perguntarColeta2(contexto('pergunta_coleta2')); } catch { resposta = null; }
-      if (resposta && typeof resposta === 'object' && resposta.decisao === 'nao') coleta2 = fora('recusada', 'recusada');
+      if (resposta?.decisao === 'nao') coleta2 = fora('recusada', 'recusada');
       else if (!respostaSim(resposta)) coleta2 = fora('sem_resposta', 'sem_resposta');
       else {
         coordenador.autorizarColeta2(resposta.provaRef);
         const ok = await rodar('coleta2', 'coleta2', coletar2);
         coleta2 = { estado: ok ? 'encerrada' : 'impedida', aceiteRef: resposta.provaRef };
-        // O recibo da coleta 2 informa quantas vagas compatíveis foram gravadas; sem nenhuma, não há o que perguntar.
-        const n = ok ? resultados.at(-1).value?.novasCompativeis : 0;
-        if (ok && Number.isSafeInteger(n) && n >= 1 && plano.aplicacaoAutorizada && typeof aplicarNovasColeta2 === 'function') {
-          await rodar('aplicacao', 'novas_da_coleta2', aplicarNovasColeta2);
-          coleta2.aplicacaoIniciada = resultados.at(-1)?.status === 'fulfilled';
-        } else if (ok && Number.isSafeInteger(n) && n >= 1 && !plano.aplicacaoAutorizada) {
-          coleta2.novasMantidasNaFila = true;
-        }
+        const n = resultados.find(r => r.frente === 'coleta2')?.value?.novasCompativeis;
+        if (ok && Number.isSafeInteger(n) && n > 0) novas = n;
       }
     }
   }
+  await api;
+  const aplicou = plano.ativas.includes('aplicacao') &&
+    await rodar('aplicacao', 'retomadas_e_novas_confirmadas', aplicar);
+  if (novas && aplicou && typeof aplicarNovasColeta2 === 'function') {
+    coleta2.aplicacaoIniciada = await rodar('aplicacao', 'novas_da_coleta2', aplicarNovasColeta2);
+  } else if (novas) coleta2.novasMantidasNaFila = true;
   return { plano, resultados, coleta2 };
 }

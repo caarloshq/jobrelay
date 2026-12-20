@@ -68,7 +68,7 @@ test('posse exclusiva e geração antiga não escrevem após retomada confirmada
 test('identidade forte, revisão independente, estoque e intenção durável bloqueiam repetição', async t => {
   const dados = fixture(t);
   const { token } = await operar(dados, 'iniciar', { dono: 'maestro', bootstrapNovo: true, estoqueAlvo: 1 });
-  const identidade = { canonico: 'req:42', aliases: ['board:42'] };
+  const identidade = { canonico: 'req:42', aliases: ['board:42', 'gupy:42'] };
   const { reserva } = await operar(dados, 'reservar', { token, identidade, etapa: 'preparar', dono: 'aux' });
   const fontesLocais = fonteLocal(dados, token, identidade);
   const mesma = await operar(dados, 'reservar', { token, identidade: { aliases: ['board:42'] }, etapa: 'preparar', dono: 'aux' });
@@ -84,7 +84,22 @@ test('identidade forte, revisão independente, estoque e intenção durável blo
   assert.equal(liberadoClique, false);
   assert.throws(() => validarEnvio(dados, 'board:42'), /ENVIO_INCERTO/);
   assert.throws(() => operar(dados, 'intencao', { token, identidade, versoes: { anuncio: 'a', base: 'b' }, preflight }), /NAO_PRONTA|ENVIO_INCERTO/);
-  const confirmado = await operar(dados, 'confirmar', { token, tentativaId, provaRef: 'fixture:confirmacao-42' });
+  assert.throws(() => operar(dados, 'confirmar', { token, tentativaId, provaRef: 'fixture:confirmacao-42' }), /RECIBO_SEM_PROVA_VERIFICAVEL/);
+  const provaRef = 'recibo-local.json';
+  const prova = { tentativaId, vagaId: 'req:outra', linkVaga: 'https://example.gupy.io/jobs/42',
+    url: 'https://example.gupy.io/jobs/42', observadoEm: new Date().toISOString(), texto: 'Application received' };
+  gravarJsonAtomico(path.join(dados, provaRef), prova);
+  assert.throws(() => operar(dados, 'reconciliar', { token, tentativaId, desfecho: 'confirmado', provaRef }), /RECIBO_DE_OUTRA_TENTATIVA_OU_VAGA/);
+  gravarJsonAtomico(path.join(dados, provaRef), { ...prova, vagaId: 'board:42',
+    linkVaga: 'https://jobs.example.org/job/42', url: 'https://jobs.example.org/success' });
+  assert.throws(() => operar(dados, 'confirmar', { token, tentativaId, provaRef }), /RECIBO_DE_OUTRA_TENTATIVA_OU_VAGA/);
+  gravarJsonAtomico(path.join(dados, provaRef), { ...prova, vagaId: 'board:42', url: 'https://example.gupy.io/success' });
+  assert.throws(() => operar(dados, 'confirmar', { token, tentativaId, provaRef }), /RECIBO_DE_OUTRA_TENTATIVA_OU_VAGA/);
+  gravarJsonAtomico(path.join(dados, provaRef), { ...prova, vagaId: 'board:42', texto: 'Submit application' });
+  assert.throws(() => operar(dados, 'confirmar', { token, tentativaId, provaRef }), /RECIBO_SEM_CONFIRMACAO/);
+  gravarJsonAtomico(path.join(dados, provaRef), { ...prova, vagaId: 'board:42' });
+  const confirmado = await operar(dados, 'confirmar', { token, tentativaId, provaRef });
+  assert.match(confirmado.tentativa.provaSha256, /^[a-f0-9]{64}$/);
   assert.equal(confirmado.tentativa.desfecho, 'confirmado');
   assert.throws(() => validarEnvio(dados, 'req:42'), /JA_ENVIADA/);
   await operar(dados, 'encerrar', { token });

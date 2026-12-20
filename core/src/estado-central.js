@@ -27,7 +27,7 @@ export function copiarEstado(origem) {
   return herdarVersao(origem, structuredClone(origem));
 }
 
-export function salvarEstado(arquivo, dados, dirDados = dirname(arquivo), transformar = x => x) {
+export function salvarEstado(arquivo, dados, dirDados = dirname(arquivo), transformar = x => x, aposSalvar) {
   return comEscritaCentral(dirDados, () => {
     const versao = versoes.get(dados);
     const fichas = arquivoDoQuadro(arquivo) && usaFichas(dirDados);
@@ -39,6 +39,7 @@ export function salvarEstado(arquivo, dados, dirDados = dirname(arquivo), transf
     if (basename(arquivo) === 'historico.json' && usaFichas(dirDados)) gravarAparicoesFichas(dirDados, valor.vagas);
     const hash = fichas ? salvarQuadroEmFichas(dirDados, valor, atual) : gravarEstadoJson(arquivo, valor);
     if (dados && typeof dados === 'object') versoes.set(dados, { arquivo, hash });
+    if (!fichas) aposSalvar?.(arquivo, valor.vagas);
     return arquivo;
   }, [arquivo]);
 }

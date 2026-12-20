@@ -7,6 +7,7 @@ const modulo=await import(pathToFileURL(alvo).href);
 export const chaveAnuncio=modulo.chaveAnuncio;
 export const chaveRequisicao=modulo.chaveRequisicao;
 export const idCanonico=modulo.idCanonico;
+export const idsDeAnuncioConflitam=modulo.idsDeAnuncioConflitam;
 export const juntar=modulo.juntar;
 export const prioridade=modulo.prioridade;
 export const reconciliarCache=modulo.reconciliarCache;

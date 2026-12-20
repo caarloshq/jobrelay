@@ -1,3 +1,4 @@
+import { refletirQuadro } from './pastas-candidaturas.js';
 // O quadro: o estado de cada vaga, e o historico de tudo que aconteceu com ela.
 //
 // E o arquivo que substitui o Notion como estado (decisao de 2026-09-14). A
@@ -48,7 +49,7 @@ export function salvar(dados, agora = new Date()) {
   comEscritaCentral(DIR_DADOS, () => fazerBackup(agora), [backup]);
   dados.versao = 2;
   dados.sincronizadoEm = agora.toISOString();
-  return salvarEstado(ARQ, dados, DIR_DADOS);
+  return salvarEstado(ARQ, dados, DIR_DADOS, undefined, refletirQuadro);
 }
 
 function retrato(v) {

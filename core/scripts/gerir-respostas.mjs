@@ -86,11 +86,12 @@ async function exportarProjecoes(banco, perfil, fontes) {
 }
 
 const argumentos = process.argv.slice(2);
-if (argumentos.some(a => !['--validar', '--exportar', '--conferir-projecoes', '--importar-legado', '--consultar-base'].includes(a)) ||
+const consultaFato = argumentos[0] === '--consultar-fato' && argumentos.length === 2;
+if ((!consultaFato && argumentos.some(a => !['--validar', '--exportar', '--conferir-projecoes', '--importar-legado', '--consultar-base'].includes(a))) ||
     (argumentos.includes('--consultar-base') && argumentos.length !== 1) ||
     (argumentos.includes('--importar-legado') && argumentos.length !== 1) ||
     (argumentos.includes('--exportar') && argumentos.includes('--conferir-projecoes'))) {
-  console.error('Uso: node scripts/gerir-respostas.mjs [--validar | --exportar | --conferir-projecoes | --importar-legado | --consultar-base]');
+  console.error('Uso: node scripts/gerir-respostas.mjs [--validar | --exportar | --conferir-projecoes | --importar-legado | --consultar-base | --consultar-fato <JSON>]');
   process.exitCode = 2;
 } else {
   try {
@@ -108,7 +109,11 @@ if (argumentos.some(a => !['--validar', '--exportar', '--conferir-projecoes', '-
       perfil: await readFile(caminhos.perfil, 'utf8'),
     };
     const { banco, perfil } = lerFontes(fontes);
-    if (argumentos.includes('--consultar-base')) {
+    if (consultaFato) {
+      const { resolverFatoDeFormulario } = await import('../src/fatos-formulario.js');
+      const { pergunta, ids, alternativas, multisselecao } = JSON.parse(argumentos[1]);
+      console.log(JSON.stringify(resolverFatoDeFormulario({ perfil, pergunta, ids, alternativas, multisselecao }), null, 2));
+    } else if (argumentos.includes('--consultar-base')) {
       console.log(JSON.stringify(consultarBaseRespostas(fontes.respostas, banco), null, 2));
     } else if (argumentos.includes('--conferir-projecoes')) {
       const [bancoAtual, perfilAtual] = await Promise.all([

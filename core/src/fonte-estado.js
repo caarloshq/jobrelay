@@ -1,3 +1,4 @@
+import { refletirQuadro } from './pastas-candidaturas.js';
 // Fonte de estado escolhida nesta instalação. O agente consulta o Notion pelo
 // MCP e entrega um snapshot normalizado; este módulo nunca acessa a rede.
 import { join } from 'node:path';
@@ -88,11 +89,11 @@ export function importar(snapshot) {
   if (atual !== null) {
     Object.keys(atual).forEach((chave) => delete atual[chave]);
     Object.assign(atual, proximo);
-    salvarEstado(NOTION, atual, DIR_DADOS);
+    salvarEstado(NOTION, atual, DIR_DADOS, undefined, refletirQuadro);
   } else {
     // lerEstado(null) já registrou o hash ausente no objeto? null não recebe
     // versão, então uma importação concorrente falha no CAS ao salvar.
-    salvarEstado(NOTION, proximo, DIR_DADOS);
+    salvarEstado(NOTION, proximo, DIR_DADOS, undefined, refletirQuadro);
   }
   return proximo;
 }

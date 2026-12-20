@@ -1,17 +1,19 @@
 {
   "name": "jobrelay-instalacao",
   "private": true,
-  "version": "1.7.1",
+  "version": "1.8.0",
   "type": "module",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
+    "arquivar:fechadas": "node migrar-layout.mjs . && npm --prefix core run arquivar:fechadas --",
     "start": "node migrar-layout.mjs . && npm --prefix core run start --",
     "setup": "node migrar-layout.mjs . && npm --prefix core run setup --",
     "doctor": "node migrar-layout.mjs . && npm --prefix core run doctor --",
     "coletar": "node migrar-layout.mjs . && npm --prefix core run coletar --",
     "rodada": "node migrar-layout.mjs . && npm --prefix core run rodada --",
+    "iniciar": "node migrar-layout.mjs . && npm --prefix core run iniciar --",
     "test": "node migrar-layout.mjs . && npm --prefix core run test --",
     "instrucoes": "node migrar-layout.mjs . && npm --prefix core run instrucoes --",
     "test:rede": "node migrar-layout.mjs . && npm --prefix core run test:rede --",
