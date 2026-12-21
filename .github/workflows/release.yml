@@ -116,6 +116,7 @@ jobs:
           git archive --format=tar "$RELEASE_COMMIT" | tar -x -C "$RUNNER_TEMP/jobrelay-source"
           python3 "$RUNNER_TEMP/jobrelay-source/core/scripts/materializar-distribuicao.py" "$RUNNER_TEMP/jobrelay-source" "$RUNNER_TEMP/jobrelay-pacote" "$RUNNER_TEMP/jobrelay.zip"
           test -s "$RUNNER_TEMP/jobrelay.zip"
+          test -s "$RUNNER_TEMP/jobrelay-source/docs/COMECAR-NO-CHAT.md"
           unzip -t "$RUNNER_TEMP/jobrelay.zip"
       - name: Testar a CLI 1.5.3 com o mesmo ZIP e a proxima entrada normal
         working-directory: core
@@ -138,7 +139,7 @@ jobs:
           const texto = fs.readFileSync(`${process.env.RUNNER_TEMP}/jobrelay-notas.md`, 'utf8');
           if (texto.includes('DATA_PUBLICACAO')) throw new Error('As notas temporarias ainda contem marcador de data.');
           NODE
-          gh release create "$RELEASE_TAG" "$RUNNER_TEMP/jobrelay.zip" \
+          gh release create "$RELEASE_TAG" "$RUNNER_TEMP/jobrelay.zip" "$RUNNER_TEMP/jobrelay-source/docs/COMECAR-NO-CHAT.md" \
             --repo "$GITHUB_REPOSITORY" \
             --verify-tag \
             --title "JobRelay $RELEASE_TAG" \
