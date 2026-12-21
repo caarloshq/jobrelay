@@ -1,6 +1,6 @@
 {
   "contrato": 1,
-  "payloadSha256": "00fccd99871c625b99666952dba62dbe66b2beea63778e3687ebefef27db0775",
+  "payloadSha256": "0a2d2e69a74ae5a408d5a9766f568c008f20d84f947b628e9a5c60fa2276ecf9",
   "arquivos": [
     {
       "path": ".agents/skills/adapt-resume/SKILL.md",
@@ -54,7 +54,7 @@
     },
     {
       "path": ".github/workflows/release.yml",
-      "sha256": "df62653356663bb0e6d578ebf1fd85879fdeddf76089de537ce0055efbadc420",
+      "sha256": "4cacfe49fd5031ba21f9cc062f3618d61fafc84d6745db32c2b65e3777871633",
       "mode": "0o644"
     },
     {
@@ -974,12 +974,12 @@
     },
     {
       "path": "vagas/src/compat-layout/conteudo.json",
-      "sha256": "00fccd99871c625b99666952dba62dbe66b2beea63778e3687ebefef27db0775",
+      "sha256": "0a2d2e69a74ae5a408d5a9766f568c008f20d84f947b628e9a5c60fa2276ecf9",
       "mode": "0o644"
     },
     {
       "path": "vagas/src/compat-layout/conteudo.sha256",
-      "sha256": "4fcfc98aaa7379f4764a5a0f020c25e9abc23e19da6c018178d81ebcc2cc70d9",
+      "sha256": "4c3aa0d921c7d2686b4e538ecc1f09b806090c1fac0dcb520b5be251681c1ded",
       "mode": "0o644"
     },
     {
