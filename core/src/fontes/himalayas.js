@@ -78,7 +78,7 @@ export async function coletar() {
           ? { minSalary: j.minSalary, maxSalary: j.maxSalary, salaryCurrency: j.salaryCurrency || 'USD', type: 'year' }
           : null,
         statusFonte: null,
-        validada: true,
+        validada: false,
         elegibilidadeLatam: eleg.latam,
         elegibilidadeMotivo: eleg.motivo,
       });

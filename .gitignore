@@ -28,6 +28,12 @@ __pycache__/
 !/.claude/skills/onboarding/SKILL.md
 !/.claude/skills/coletar/SKILL.md
 !/.claude/skills/aplicar/SKILL.md
+!/.claude/skills/painel/
+/.claude/skills/painel/*
+!/.claude/skills/painel/SKILL.md
+!/.claude/skills/adapt-resume/
+/.claude/skills/adapt-resume/*
+!/.claude/skills/adapt-resume/SKILL.md
 
 /.agents/*
 !/.agents/skills/
@@ -41,6 +47,12 @@ __pycache__/
 !/.agents/skills/onboarding/SKILL.md
 !/.agents/skills/coletar/SKILL.md
 !/.agents/skills/aplicar/SKILL.md
+!/.agents/skills/painel/
+/.agents/skills/painel/*
+!/.agents/skills/painel/SKILL.md
+!/.agents/skills/adapt-resume/
+/.agents/skills/adapt-resume/*
+!/.agents/skills/adapt-resume/SKILL.md
 
 # Visualização pessoal das respostas de candidaturas; não publicar.
 /revisoes/
@@ -84,3 +96,7 @@ __pycache__/
 /.ponte-layout.lock
 /.ponte-layout.owner-*
 /.ponte-layout.orfao-*
+
+# Exportação avulsa anterior, preservada localmente; o modo chat público usa o guia gerado.
+/docs/jobrelay-gemini.zip
+/docs/skill-gemini/

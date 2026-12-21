@@ -97,3 +97,101 @@ test('tag escapada do Greenhouse não vaza como texto', () => {
   assert.equal(limpo.includes('class='), false);
   assert.match(limpo, /Arcotech.*time de tecnologia/);
 });
+
+test('InHire resolve o ID pela API de detalhe, corrige o slug e recupera a descrição', async () => {
+  const { validar } = await import('../src/liveness.js');
+  const id = '531a116c-4947-451a-9409-1d83a222622d';
+  const r = await validar(`https://dataside.inhire.app/vagas/${id}/-`, {
+    json: async (url, opts) => {
+      assert.equal(url, `https://api.inhire.app/job-posts/public/pages/${id}`);
+      assert.equal(opts.headers['X-Tenant'], 'dataside');
+      return { jobId: id, displayName: 'Analista de Dataviz [Banco de Talentos]', status: 'published', description: '<p>Descrição completa</p>', workplaceType: 'Remote' };
+    },
+    texto: async () => { throw new Error('SPA não deve ser consultada'); },
+  });
+  assert.equal(r.validada, true);
+  assert.equal(r.titulo, 'Analista de Dataviz [Banco de Talentos]');
+  assert.match(r.link, /analista-de-dataviz-banco-de-talentos$/);
+  assert.equal(r.descricao, 'Descrição completa');
+  assert.equal(r.remoto, true);
+});
+
+test('Greenhouse e Lever recuperam dados do anúncio individual em vez do snippet', async () => {
+  const { validar } = await import('../src/liveness.js');
+  const gh = await validar('https://job-boards.greenhouse.io/empresa/jobs/123', {
+    json: async url => {
+      assert.match(url, /boards-api\.greenhouse\.io\/v1\/boards\/empresa\/jobs\/123/);
+      return { id: 123, title: 'Analista Pleno', content: '<p>SQL e BI</p>', absolute_url: 'https://job-boards.greenhouse.io/empresa/jobs/123', updated_at: '2026-12-01T00:00:00Z' };
+    },
+  });
+  assert.equal(gh.validada, true);
+  assert.equal(gh.descricao, 'SQL e BI');
+  assert.equal(gh.publicadaEm, null);
+  const id = 'b12b8c04-0e7c-49c8-9e5e-48d8ea577201';
+  const lever = await validar(`https://jobs.lever.co/empresa/${id}`, {
+    json: async () => ({ id, text: 'Analista Pleno', descriptionPlain: 'Análise de dados', hostedUrl: `https://jobs.lever.co/empresa/${id}` }),
+  });
+  assert.equal(lever.validada, true);
+  assert.equal(lever.descricao, 'Análise de dados');
+});
+
+test('casca JS, login e status desconhecido não comprovam inscrição', async () => {
+  const { validar, interpretarPagina, estaViva } = await import('../src/liveness.js');
+  assert.equal(estaViva('pending'), null);
+  assert.equal(interpretarPagina('<html><script>{"status":"active"}</script><p>This website need Javascript.</p></html>', 'https://empresa.example/vaga/1').validada, false);
+  const r = await validar('https://duxcompany.inhire.app/vagas/ce9ef7b9-a4eb-4703-b0e4-5ac2c57edb08/-', {
+    json: async () => ({ jobId: 'diferente', displayName: 'Outra vaga', status: 'published' }),
+    texto: async () => '<html><h1>Login</h1></html>',
+  });
+  assert.equal(r.validada, false);
+  assert.equal(r.encerrada, false);
+});
+
+test('JobPosting individual com CTA confirma; Remotar encerrada não entra como aberta', async () => {
+  const { interpretarPagina } = await import('../src/liveness.js');
+  const u = 'https://empresa.example/jobs/analista';
+  const job = JSON.stringify({ '@type': 'JobPosting', url: u, title: 'Analista', description: '<p>SQL e BI</p>' });
+  const html = `<script type="application/ld+json">${job}</script><button>Apply now</button>`;
+  assert.equal(interpretarPagina(html, u).validada, true);
+  assert.equal(interpretarPagina(html.replace('<button>Apply now</button>', ''), u).validada, false);
+  assert.equal(interpretarPagina('<p>Esta vaga foi encerrada</p>', 'https://remotar.com.br/job/175157/zallpy-digital/analista-de-dados-pleno').encerrada, true);
+});
+
+test('CTA desativado ou link vazio não comprova inscrição', async () => {
+  const { interpretarPagina } = await import('../src/liveness.js');
+  const u = 'https://empresa.example/job/analista';
+  const desc = '<h1>Analista</h1><section class="job-description">Descrição da vaga com informações de análise de dados, SQL, relatórios, experiência e requisitos.</section>';
+  for (const cta of ['<button disabled>Apply now</button>', '<button aria-disabled="true">Apply</button>', '<a href="#">Apply</a>', '<a href="">Apply</a>']) {
+    assert.equal(interpretarPagina(desc + cta, u).validada, false);
+  }
+  assert.equal(interpretarPagina(desc + '<button>Apply now</button>', u).validada, true);
+});
+
+test('redirecionamento para outro anúncio ou empresa não substitui o registro', async () => {
+  const { validar } = await import('../src/liveness.js');
+  const r = await validar('https://aggregator.example/job/123', {
+    tituloEsperado: 'Analista de Dados', empresaEsperada: 'Empresa Original',
+    texto: async () => { const e = new Error('redirect'); e.status = 302; e.location = 'https://job-boards.greenhouse.io/outraempresa/jobs/456'; throw e; },
+    json: async () => ({ id: 456, title: 'Analista de Dados', content: 'Outra descrição', absolute_url: 'https://job-boards.greenhouse.io/outraempresa/jobs/456' }),
+  });
+  assert.equal(r.validada, false);
+  assert.match(r.motivo, /identidade/);
+});
+
+
+test('HTML alternativo de ATS após falha da API precisa confirmar a identidade', async () => {
+  const { validar } = await import('../src/liveness.js');
+  const r = await validar('https://example.org/jobs/a', {
+    tituloEsperado: 'Design Lead', empresaEsperada: 'Acme',
+    json: async () => { throw new Error('API indisponível'); },
+    texto: async url => {
+      if (url.includes('example.org')) {
+        const e = new Error('redirect'); e.status = 302;
+        e.location = 'https://job-boards.greenhouse.io/outra/jobs/123'; throw e;
+      }
+      return '<h1>Security Analyst</h1><div class="job-description">Descrição da vaga</div><button>Apply now</button>';
+    },
+  });
+  assert.equal(r.validada, false);
+  assert.match(r.motivo, /identidade/);
+});

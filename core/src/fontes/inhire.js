@@ -94,7 +94,9 @@ export async function coletar() {
         tentativas: 2,
         timeoutMs: 15000,
       });
-      const status = normalizarTexto(d?.status || job.status || '');
+      if (!d || String(d.jobId || '').toLowerCase() !== String(job.jobId).toLowerCase() || !d.displayName) throw new Error('detalhe não corresponde à vaga');
+      const status = normalizarTexto(d.status || '');
+      const encerrada = /^(frozen|closed|expired|archived|unpublished|cancelled|canceled|inactive|filled|draft)$/i.test(status);
       return {
         idExterno: `inhire:${job.jobId}`,
         fonte: NOME,
@@ -108,14 +110,15 @@ export async function coletar() {
         pais: d?.location?.country || 'Brasil',
         modelo: MODELO[(d?.workplaceType || job.workplaceType || '').toUpperCase()] || null,
         remoto: /remote/i.test(d?.workplaceType || job.workplaceType || ''),
-        publicadaEm: d?.publishedAt || d?.createdAt || null,
+        publicadaEm: d?.publishedAt || null,
         atualizadaEm: d?.updatedAt || null,
         republicadaEm: d?.lastPublishedAt || null,
         prazo: null,
         salarioBruto: null,
         statusFonte: status || null,
-        encerrada: !!status && !/published|open|active/i.test(status),
-        validada: true,
+        encerrada,
+        validada: encerrada || /^(published|open|active|live)$/i.test(status),
+        descricaoPendente: !limparHtml(d.description),
       };
     } catch {
       c.falhas++; c.falhasDetalhe++;

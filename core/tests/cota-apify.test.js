@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { spawn } from 'node:child_process';
+import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import * as apify from '../src/fontes/apify.js';
 import { consultarCota, diaDaInstalacao, reservarDisparo, registrarUsoExistente } from '../src/cota-apify.js';
@@ -10,6 +10,19 @@ import { consultarCota, diaDaInstalacao, reservarDisparo, registrarUsoExistente 
 const VAGAS = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const MODULO_COTA = pathToFileURL(path.join(VAGAS, 'src/cota-apify.js')).href;
 const MODULO_APIFY = pathToFileURL(path.join(VAGAS, 'src/fontes/apify.js')).href;
+
+function respostaFranquia(url, { creditos = 5, usado = 1, limite = 5, preco = 0 } = {}) {
+  const caminho = new URL(url).pathname;
+  if (caminho === '/v2/users/me') {
+    return { ok: true, json: async () => ({ data: { plan: { isEnabled: true, monthlyBasePriceUsd: preco, monthlyUsageCreditsUsd: creditos } } }) };
+  }
+  if (caminho === '/v2/users/me/limits') {
+    return { ok: true, json: async () => ({ data: { limits: { maxMonthlyUsageUsd: limite }, current: { monthlyUsageUsd: usado } } }) };
+  }
+  return null;
+}
+
+const franquiaNoFilho = respostaFranquia.toString();
 
 function fixture(t) {
   const pasta = path.join(VAGAS, '../local/data/testes-cota-apify');
@@ -81,12 +94,14 @@ test('seleção da rodada usa POST na primeira consulta e GET após intenção p
   assert.equal(consultarCota({ ...opcoes, agora: new Date('2026-11-05T16:00:00Z') }).usado, true);
 });
 
-test('POST Task reserva antes da rede, segundo alvo pago bloqueia e GET continua liberado', async (t) => {
+test('POST Task reserva antes do disparo, segundo alvo bloqueia e GET continua liberado', async (t) => {
   const dados = fixture(t);
   await ambiente(dados, async () => {
     let posts = 0; let gets = 0;
     const original = globalThis.fetch;
     globalThis.fetch = async (url, opcoes = {}) => {
+      const franquia = respostaFranquia(url);
+      if (franquia) return franquia;
       if (opcoes.method === 'POST') { posts++; return { ok: true, json: async () => ({ data: { id: 'run-primeiro' } }) }; }
       gets++;
       const run = { id: 'run-primeiro', status: 'SUCCEEDED', actId: 'actor-a', defaultDatasetId: 'dataset-a', finishedAt: '2026-11-05T12:00:00Z' };
@@ -116,7 +131,9 @@ test('POST Actor também consome a cota compartilhada quando disponível', async
   await ambiente(dados, async () => {
     let posts = 0;
     const original = globalThis.fetch;
-    globalThis.fetch = async (_url, opcoes = {}) => {
+    globalThis.fetch = async (url, opcoes = {}) => {
+      const franquia = respostaFranquia(url);
+      if (franquia) return franquia;
       if (opcoes.method === 'POST') posts++;
       return { ok: true, json: async () => ({ data: { id: 'run-actor' } }) };
     };
@@ -144,7 +161,7 @@ test('falha incerta do POST mantém a reserva e não expõe token no erro', asyn
   await ambiente(dados, async () => {
     let posts = 0;
     const original = globalThis.fetch;
-    globalThis.fetch = async () => { posts++; throw new Error('falha no transporte'); };
+    globalThis.fetch = async url => { const franquia = respostaFranquia(url); if (franquia) return franquia; posts++; throw new Error('falha no transporte'); };
     try {
       await assert.rejects(apify.dispararTask('task-a', 'token-sintetico'), erro => {
         assert.match(erro.message, /APIFY_DISPARO_INCERTO.*--ultimo/);
@@ -160,7 +177,7 @@ test('falha incerta do POST mantém a reserva e não expõe token no erro', asyn
 
 test('dois processos disputando disparo produzem no máximo um POST', async (t) => {
   const dados = fixture(t);
-  const codigo = `import { dispararTask } from ${JSON.stringify(MODULO_APIFY)}; let posts=0; globalThis.fetch=async()=>{ posts++; return {ok:true,json:async()=>({data:{id:'run-unico'}})} }; let erro=null; try { await dispararTask(process.argv[1], 'token-sintetico'); } catch(e) { erro=e.message; } process.stdout.write(JSON.stringify({posts,erro}));`;
+  const codigo = `import { dispararTask } from ${JSON.stringify(MODULO_APIFY)}; let posts=0; ${franquiaNoFilho}; globalThis.fetch=async(url)=>{ const franquia=respostaFranquia(url); if(franquia)return franquia; posts++; return {ok:true,json:async()=>({data:{id:'run-unico'}})} }; let erro=null; try { await dispararTask(process.argv[1], 'token-sintetico'); } catch(e) { erro=e.message; } process.stdout.write(JSON.stringify({posts,erro}));`;
   const resultados = await Promise.all([filho(codigo, dados, 'task-a'), filho(codigo, dados, 'task-b')]);
   assert.equal(resultados.reduce((soma, r) => soma + r.posts, 0), 1);
   assert.equal(resultados.filter(r => r.erro === null).length, 1);
@@ -177,6 +194,127 @@ test('JSON de cota truncado falha fechado antes do POST', async (t) => {
     try {
       await assert.rejects(apify.dispararTask('task-a', 'token-sintetico'), /JSON_INVALIDO/);
       assert.equal(posts, 0);
+    } finally { globalThis.fetch = original; }
+  });
+});
+
+
+test('cada Actor ou Task usa o teto do crédito gratuito, com autenticação fora da URL', async t => {
+  for (const tipo of ['actor', 'task']) {
+    const dados = fixture(t);
+    await ambiente(dados, async () => {
+      const original = globalThis.fetch;
+      let post;
+      globalThis.fetch = async (url, opcoes = {}) => {
+        assert.equal(new URL(url).searchParams.has('token'), false);
+        assert.equal(opcoes.headers.Authorization, 'Bearer token-sintetico');
+        const resposta = respostaFranquia(url, { usado: 4.875 });
+        if (resposta) return resposta;
+        assert.equal(opcoes.method, 'POST');
+        post = new URL(url);
+        return { ok: true, json: async () => ({ data: { id: 'run-gratuito' } }) };
+      };
+      try {
+        if (tipo === 'actor') await apify.dispararActor('actor-a', {}, 'token-sintetico');
+        else await apify.dispararTask('task-a', 'token-sintetico');
+        assert.equal(post.searchParams.get('maxTotalChargeUsd'), '0.125');
+        assert.equal(consultarCota().uso.runId, 'run-gratuito');
+      } finally { globalThis.fetch = original; }
+    });
+  }
+});
+
+test('sem franquia comprovada a coleta segue sem POST, sem consumir a cota diária', async t => {
+  for (const dadosConta of [{ usado: 5 }, { preco: 19 }, { limite: 10 }, { creditos: null, limite: NaN }]) {
+    const dados = fixture(t);
+    await ambiente(dados, async () => {
+      let posts = 0;
+      const original = globalThis.fetch;
+      globalThis.fetch = async (url, opcoes = {}) => {
+        if (opcoes.method === 'POST') posts++;
+        const resposta = respostaFranquia(url, dadosConta);
+        assert.ok(resposta, 'nenhum acesso além da verificação de franquia');
+        return resposta;
+      };
+      try {
+        const resultado = await apify.coletar({ token: 'token-sintetico', task: 'task-a' });
+        assert.equal(resultado.contador.estado, 'franquia_indisponivel');
+        assert.deepEqual(resultado.vagas, []);
+        assert.equal(posts, 0);
+        assert.equal(consultarCota().usado, false);
+      } finally { globalThis.fetch = original; }
+    });
+  }
+});
+
+
+test('instalação nova usa local/data por padrão e incorpora a cota histórica de core/data', t => {
+  const root = fixture(t);
+  const core = path.join(root, 'core');
+  const dados = path.join(root, 'local/data');
+  const legado = path.join(core, 'data');
+  fs.mkdirSync(dados, { recursive: true });
+  fs.mkdirSync(legado, { recursive: true });
+  fs.cpSync(path.join(VAGAS, 'src'), path.join(core, 'src'), { recursive: true });
+  fs.writeFileSync(path.join(core, 'package.json'), '{"type":"module"}');
+  const anterior = { versao: 1, fuso: 'UTC', dias: { '2026-11-05': { estado: 'disparado', runId: 'run-legado' } } };
+  fs.writeFileSync(path.join(legado, 'cota-apify.json'), JSON.stringify(anterior));
+  const modulo = pathToFileURL(path.join(core, 'src/cota-apify.js')).href;
+  const codigo = `
+    import { consultarCota, reservarDisparo } from ${JSON.stringify(modulo)};
+    const anterior = consultarCota({ agora: new Date('2026-11-05T12:00:00Z') });
+    let erro;
+    try { reservarDisparo({ agora: new Date('2026-11-05T12:00:00Z') }); } catch (e) { erro = e.message; }
+    reservarDisparo({ agora: new Date('2026-11-06T12:00:00Z') });
+    process.stdout.write(JSON.stringify({ anterior, erro }));
+  `;
+  const resultado = JSON.parse(execFileSync(process.execPath, ['--input-type=module', '-e', codigo], {
+    env: { PATH: process.env.PATH, VAGAS_FUSO: 'UTC', VAGAS_SEM_ENV: '1' }, encoding: 'utf8',
+  }));
+  assert.equal(resultado.anterior.uso.runId, 'run-legado');
+  assert.match(resultado.erro, /COTA_APIFY_USADA/);
+  const canonica = JSON.parse(fs.readFileSync(path.join(dados, 'cota-apify.json'), 'utf8'));
+  assert.deepEqual(Object.keys(canonica.dias).sort(), ['2026-11-05', '2026-11-06']);
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(legado, 'cota-apify.json'), 'utf8')), anterior);
+});
+
+test('reimportação sem crédito não consulta dataset nem abre um novo run', async t => {
+  const dados = fixture(t);
+  await ambiente(dados, async () => {
+    const original = globalThis.fetch;
+    globalThis.fetch = async url => {
+      const resposta = respostaFranquia(url, { usado: 5 });
+      assert.ok(resposta, 'somente verificação de franquia');
+      return resposta;
+    };
+    try {
+      const resultado = await apify.coletar({ token: 'token-sintetico', task: 'task-a', usarUltimo: true });
+      assert.equal(resultado.contador.estado, 'franquia_indisponivel');
+      assert.equal(consultarCota().usado, false);
+    } finally { globalThis.fetch = original; }
+  });
+});
+
+test('saldo esgotado depois do run impede leitura do dataset e preserva cota registrada', async t => {
+  const dados = fixture(t);
+  await ambiente(dados, async () => {
+    let iniciou = false;
+    const original = globalThis.fetch;
+    globalThis.fetch = async (url, opcoes = {}) => {
+      const resposta = respostaFranquia(url, { usado: iniciou ? 5 : 4 });
+      if (resposta) return resposta;
+      if (opcoes.method === 'POST') {
+        iniciou = true;
+        return { ok: true, json: async () => ({ data: { id: 'run-gratuito' } }) };
+      }
+      assert.match(new URL(url).pathname, /^\/v2\/actor-runs\/run-gratuito$/);
+      return { ok: true, json: async () => ({ data: { id: 'run-gratuito', status: 'SUCCEEDED', defaultDatasetId: 'dataset-fixture' } }) };
+    };
+    try {
+      const resultado = await apify.coletar({ token: 'token-sintetico', task: 'task-a' });
+      assert.equal(resultado.contador.estado, 'franquia_indisponivel');
+      assert.equal(resultado.contador.runId, 'run-gratuito');
+      assert.equal(consultarCota().uso.runId, 'run-gratuito');
     } finally { globalThis.fetch = original; }
   });
 });

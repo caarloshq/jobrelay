@@ -7,5 +7,6 @@ const modulo=await import(pathToFileURL(alvo).href);
 export const confirmarDisparo=modulo.confirmarDisparo;
 export const consultarCota=modulo.consultarCota;
 export const diaDaInstalacao=modulo.diaDaInstalacao;
+export const exigirCotaDisponivel=modulo.exigirCotaDisponivel;
 export const registrarUsoExistente=modulo.registrarUsoExistente;
 export const reservarDisparo=modulo.reservarDisparo;

@@ -188,8 +188,8 @@ export function paraVaga(j, agora = Date.now()) {
     atualizadaEm: null,
     prazo: null,
     salarioBruto: null,
-    statusFonte: 'aberta',
-    validada: true,
+    statusFonte: null,
+    validada: false,
   }, { campos:[{campo:'wp',valor:j.wp}], localizacao:j.l });
 }
 

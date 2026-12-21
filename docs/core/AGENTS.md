@@ -2,7 +2,7 @@
 
 > O radar do JobRelay. As regras do projeto valem aqui, em especial a **Regra 1** (nunca inventar). O roteiro de primeiro uso está em [`../ONBOARDING.md`](../../ONBOARDING.md).
 >
-> **A rodada recorrente é opcional e depende da escolha de autonomia no onboarding.** Quando a pessoa a ativa, o assistente cria uma tarefa nativa a cada quatro horas apontando para [`RODADA-DIARIA.md`](RODADA-DIARIA.md). O formulário só entrega o prompt; não cria a tarefa. O runbook define a execução e as candidaturas dependem das autorizações da própria instalação.
+> **A rodada recorrente é opcional e depende da escolha de autonomia no onboarding.** Como última pergunta do onboarding, o assistente verifica se já existe tarefa e, se não houver, solicita confirmação para criar uma tarefa nativa todos os dias às 8h no fuso da pessoa apontando para [`RODADA-DIARIA.md`](RODADA-DIARIA.md). O formulário só entrega o prompt; não cria a tarefa. O runbook define a execução e as candidaturas dependem das autorizações da própria instalação.
 
 Na etapa de candidatura, use a porta [`apply-jobs`](../../skills/apply-jobs/SKILL.md) e siga a seção **Objetivo e encerramento da fila** de [`aplicacao/README.md`](../aplicacao/README.md#objetivo-e-encerramento-da-fila). Ela define o percurso completo dos IDs em `Avaliar`, sem alterar o opt-in ou o quadro escolhido pela instalação.
 
@@ -234,6 +234,6 @@ Medido no dataset real de 2026-08-01, 50 vagas. Cada decisão em `src/fontes/api
 - `npm run estado`: consultar/escolher local ou Notion e importar snapshot normalizado completo.
 - `npm run registrar:respostas`: acrescentar os textos efetivamente preenchidos ao Markdown do projeto.
 - `npm run atualizar`: conferir/aplicar a release estável quando a instalação Git e a operação permitirem.
-- A tarefa recorrente opcional roda a cada quatro horas pelo assistente. Apify paga é limitada pelo módulo a um POST por dia da instalação; `--ultimo` reutiliza o dataset.
+- A tarefa recorrente opcional roda todos os dias às 8h pelo assistente. Apify com créditos gratuitos é limitada pelo módulo a um POST por dia da instalação; `--ultimo` reutiliza o dataset.
 
 Escolher Chrome no onboarding não concede autorização irrestrita. Em modo mapear, não preencher ou enviar. Dados e registros privados da instalação ficam fora da publicação pública.

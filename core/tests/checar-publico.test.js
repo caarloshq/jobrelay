@@ -67,3 +67,13 @@ test('nome de empresa exige separação de palavras; variáveis do sistema não 
     assert.equal(checar(t, texto).status, 1);
   }
 });
+
+
+test('somente imagens públicas específicas do onboarding são aceitas', t => {
+  const nome = ['caar', 'loshq'].join('');
+  const base = `https://raw.githubusercontent.com/${nome}/jobrelay/v1.8.0/docs/img/apify/`;
+  const url = base + '01-botao-api.webp';
+  assert.equal(checar(t, url).status, 0);
+  assert.equal(checar(t, url + '?token=teste').status, 1);
+  assert.equal(checar(t, base + 'arquivo-privado.webp').status, 1);
+});

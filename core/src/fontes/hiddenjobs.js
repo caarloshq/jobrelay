@@ -109,8 +109,8 @@ export async function coletar({ buscar = buscarPadrao } = {}) {
         atualizadaEm: null,
         prazo: null,
         salarioBruto: null,
-        statusFonte: 'aberta',
-        validada: true,
+        statusFonte: null,
+        validada: false,
         elegibilidadeLatam: eleg.latam,
         elegibilidadeMotivo: eleg.motivo,
       }, { campos:[{campo:'modo',valor:modo}], localizacao:local }));

@@ -64,7 +64,7 @@ Regra do pleno: nacional acima da remuneração de referência em `config/perfil
 1. **API** de 5 portais — Gupy, Remotar, InHire, Vagas Remotas, Coluna Tech — mais a camada de **ATS direto**: Greenhouse, Ashby, Workable e SmartRecruiters, consultados por empresa
 2. **Busca `site:`** — só quando a camada 1 vem fraca. Pega vaga que a API do portal não devolve
 3. **Portão de vida** — abre a vaga e lê o campo `status` no HTML servido. `published` está viva; `frozen` e `closed` estão mortas
-4. **LinkedIn**, por uma Task do Apify. Não há scraping próprio aqui: a Task já faz isso, e o código só dispara, espera, baixa o dataset e normaliza. Dispara Task nova a cada `npm run rodada` — dataset sempre fresco, custa crédito Apify e até 8min a mais na rodada
+4. **LinkedIn**, por uma Task do Apify. Não há scraping próprio aqui: a Task já faz isso, e o código só dispara, espera, baixa o dataset e normaliza. Pode disparar uma Task por dia, exclusivamente com os créditos gratuitos disponíveis, e aguardar até 8 min. As rodadas seguintes reutilizam o dataset.
 
 A camada 4 é a que mais rende. Medido em 2026-08-01, das 37 vagas que passaram no filtro, **35 eram exclusivas** dela, e **37 de 37 vinham com a descrição completa** — contra 62 de 64 das outras fontes juntas. Ela precisa de `APIFY_TOKEN` em `vagas/.env`; sem o token, simplesmente não entra e as outras seguem.
 
@@ -85,7 +85,7 @@ npm run rodada        # a coleta: camadas 1, 3 e 4 (Apify dispara Task nova)
 npm run pendentes     # o que ainda não foi lido, por potencial
 npm run instrucoes    # plano de ênfase das vagas acima do corte
 npm run apify         # dispara a Task do LinkedIn isolada, fora da rodada
-npm run apify -- --ultimo   # reimporta o último dataset, sem gastar crédito
+npm run apify -- --ultimo   # reimporta o último dataset, sem novo disparo
 npm run doctor        # as fontes estão de pé?
 npm test              # todos os testes, sem rede
 npm run test:rede     # integração, bate na rede de verdade

@@ -29,6 +29,8 @@ jobs:
         run: node ../migrar-layout.mjs ..
       - name: Conferir lockfile Node
         run: npm ci --ignore-scripts
+      - name: Conferir guia de chat contra fontes oficiais
+        run: python3 scripts/gerar-guia-chat.py --check
       - name: Testes do radar, sem rede
         run: npm test
       - name: Nenhum dado pessoal em arquivo versionável

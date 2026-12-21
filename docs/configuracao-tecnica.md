@@ -157,7 +157,7 @@ Pergunte separadamente da escolha do quadro: a pessoa quer respostas só nos Mar
 
 ## Bloco 7: a Apify, por último
 
-A integração com o LinkedIn usa um coletor na Apify. Consulte os valores e créditos atuais no serviço antes de executar.
+A integração com o LinkedIn usa um coletor na Apify. O motor verifica automaticamente o plano gratuito, saldo e limite antes do disparo.
 
 1. Crie uma conta em [apify.com](https://apify.com). Confira os créditos e os valores disponíveis na conta.
 2. Abra a página do Actor: [console.apify.com/actors/hKByXkMQaC5Qt9UMN/input](https://console.apify.com/actors/hKByXkMQaC5Qt9UMN/input).

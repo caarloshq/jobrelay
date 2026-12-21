@@ -5,7 +5,19 @@ preparar='--preparar' in sys.argv
 if preparar:sys.argv.remove('--preparar')
 src=Path(sys.argv[1]).resolve();dest=Path(sys.argv[2]).resolve()
 if dest==src or src in dest.parents:raise SystemExit('Origem e destino precisam ser árvores separadas.')
+# O guia é gerado das fontes atuais antes da montagem e validado em builds puros.
+chat=runpy.run_path(str(src/'core/scripts/gerar-guia-chat.py'))
+guia=src/chat['GUIDE'];conteudo_chat=chat['render'](src).encode('utf-8')
+if preparar:guia.write_bytes(conteudo_chat)
+elif not guia.exists() or guia.read_bytes()!=conteudo_chat:raise SystemExit('GUIA_CHAT_DESATUALIZADO')
 mod=runpy.run_path(str(src/'core/scripts/gerar-ponte.py'));legacy=mod['gerar'](src,gravar=preparar)
+# docs/ e os adaptadores nativos já são caminhos permitidos pela CLI histórica.
+legacy[chat['GUIDE']]=conteudo_chat
+for runtime in ('.agents','.claude'):
+ for skill in ('adapt-resume','painel'):
+  name=f'{runtime}/skills/{skill}/SKILL.md'
+  legacy[name]=(src/name).read_bytes()
+
 # Novas entradas usuais são fachadas regulares, inclusive nomes canônicos renomeados.
 for p in sorted((src/'core/scripts').glob('*.mjs')):
  n='vagas/scripts/'+p.name
@@ -15,12 +27,12 @@ for p in sorted((src/'core/scripts').glob('*.mjs')):
    q=src/n;q.parent.mkdir(parents=True,exist_ok=True);q.write_bytes(legacy[n])
 # O casing físico de um checkout APFS pode ser Skills mesmo com paths Git skills/.
 # Reusar só os papéis canônicos do payload anterior; não exportar stubs/arquivos desconhecidos.
-known_skills=set()
+known_skills={'skills/painel/SKILL.md'}
 previous=src/'vagas/src/compat-layout/conteudo.json';previous_digest=src/'vagas/src/compat-layout/conteudo.sha256'
 if previous.exists():
  oldbytes=previous.read_bytes()
  if not previous_digest.exists() or hashlib.sha256(oldbytes).hexdigest()!=previous_digest.read_text().strip():raise SystemExit('PONTE_PAYLOAD_INTEGRIDADE')
- known_skills={e['nome'] for e in json.loads(oldbytes)['arquivos'] if e['nome'].startswith('skills/')}
+ known_skills.update(e['nome'] for e in json.loads(oldbytes)['arquivos'] if e['nome'].startswith('skills/'))
 entries=[]
 for base,dirs,files in os.walk(src,followlinks=False):
  dirs[:]=[d for d in dirs if d not in ['node_modules','.git','local','vagas','__pycache__','.astro','dist','.migracao-layout.lock','.ponte-layout.lock'] and not (Path(base)/d).is_symlink() and not d.startswith('.ponte-layout.')]
@@ -29,6 +41,7 @@ for base,dirs,files in os.walk(src,followlinks=False):
   if rel.startswith('Skills/'):
    canonical='skills/'+rel[len('Skills/'):];other=src/canonical
    if canonical in known_skills and (not other.exists() or os.path.samefile(a,other)):rel=canonical
+  if rel.startswith('docs/skill-gemini/') or rel=='docs/jobrelay-gemini.zip':continue
   if a.is_symlink() or n.startswith('.ponte-layout.') or n in ['CURRENT-CONTEXT.md','.git','.DS_Store','artefato.manifest.json','REGRAS-DO-PROJETO.md'] or n.endswith(('.pyc','.log')):continue
   if not (rel.startswith(('core/','app/','skills/','docs/')) or rel in ['package.json','migrar-layout.mjs','.gitignore','LICENSE'] or rel.endswith('.md') and '/' not in rel):continue
   if rel.startswith('core/config/') and not rel.startswith('core/config/modelos/') and rel!='core/config/compat-153.json':continue

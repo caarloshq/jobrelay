@@ -59,16 +59,20 @@ export function extrair(url) {
     return null;
   }
 
-  if (host === 'job-boards.greenhouse.io' || host === 'boards.greenhouse.io') {
+  if (host === 'job-boards.greenhouse.io' || host === 'boards.greenhouse.io' || host === 'job-boards.eu.greenhouse.io') {
     const i = partes.indexOf('jobs');
     if (i >= 0 && partes[i + 1]) return { fonte: 'Greenhouse', idExterno: `greenhouse:${partes[i + 1]}`, empresa: partes[0] || null };
     return null;
   }
 
-  if (host === 'jobs.lever.co') {
+  if (host === 'jobs.lever.co' || host === 'jobs.eu.lever.co') {
     const uuid = partes.find(ehUuid);
     if (uuid) return { fonte: 'Lever', idExterno: `lever:${uuid}`, empresa: partes[0] || null };
     return null;
+  }
+
+  if (host === 'apply.workable.com' && partes[1] === 'j' && /^[a-z0-9]+$/i.test(partes[2] || '')) {
+    return { fonte: 'Workable', idExterno: `workable:${partes[2]}`, empresa: partes[0] };
   }
 
   if (host === 'jobs.recrutei.com.br') {

@@ -172,8 +172,8 @@ export function paraVaga(i) {
     atualizadaEm: null,
     prazo: null,
     salarioBruto: null,
-    statusFonte: 'aberta',
-    validada: true,
+    statusFonte: null,
+    validada: false,
   }, {padraoRemoto:true});
 }
 

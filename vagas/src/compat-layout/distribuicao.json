@@ -1,7 +1,12 @@
 {
   "contrato": 1,
-  "payloadSha256": "a0ee9b0ce4e3ec2d4eb80217e894c112cdc9ec8306a04cc267c850c5d3c583d5",
+  "payloadSha256": "a4f77356c02ec9b1ed3bfc8b5809953d620b88a04b8c785cead78a9d40f5e008",
   "arquivos": [
+    {
+      "path": ".agents/skills/adapt-resume/SKILL.md",
+      "sha256": "8a4640e23b960b55f5a7acce5520735b71caa402991865410406ded0a9227f4a",
+      "mode": "0o644"
+    },
     {
       "path": ".agents/skills/aplicar/SKILL.md",
       "sha256": "ea22bba531a52d53e4375b28322ad8f9d27bee3756b4f46b454a11859d295959",
@@ -15,6 +20,16 @@
     {
       "path": ".agents/skills/onboarding/SKILL.md",
       "sha256": "d1b63011196e988072c6452a3f272d821dc0af8af0a84ec460a2720729e90309",
+      "mode": "0o644"
+    },
+    {
+      "path": ".agents/skills/painel/SKILL.md",
+      "sha256": "9d56cf81104de1a045357e8cb88929471b4dd5ede93172d98d006cb53f7e7076",
+      "mode": "0o644"
+    },
+    {
+      "path": ".claude/skills/adapt-resume/SKILL.md",
+      "sha256": "8a4640e23b960b55f5a7acce5520735b71caa402991865410406ded0a9227f4a",
       "mode": "0o644"
     },
     {
@@ -33,18 +48,23 @@
       "mode": "0o644"
     },
     {
+      "path": ".claude/skills/painel/SKILL.md",
+      "sha256": "9d56cf81104de1a045357e8cb88929471b4dd5ede93172d98d006cb53f7e7076",
+      "mode": "0o644"
+    },
+    {
       "path": ".github/workflows/release.yml",
       "sha256": "df62653356663bb0e6d578ebf1fd85879fdeddf76089de537ce0055efbadc420",
       "mode": "0o644"
     },
     {
       "path": ".github/workflows/test.yml",
-      "sha256": "26131ad2d443d3aa526f18f285be1d64f4825fb541461885af7a0e70fba5265f",
+      "sha256": "f771590054e869464ff631c0fe090fcd30529f9bc47308c589e4107dd230592a",
       "mode": "0o644"
     },
     {
       "path": ".gitignore",
-      "sha256": "47c179741dad8a0587b1f53e6dbb5e4e3f19005474cce8aafb0edeacc313994f",
+      "sha256": "1a3eda220b03f3c1b9a1a551920c4cd1d32e3bb9108f04003086059800ac3d2f",
       "mode": "0o644"
     },
     {
@@ -54,7 +74,7 @@
     },
     {
       "path": "AGENTS.md",
-      "sha256": "8d1a41b396ee2426eb60151a1fefdc6435ac6b12fd15a444e06a3cd362c5e4f5",
+      "sha256": "431fb6cbb2b84c156dd8be99094a41d7bdc26e42a20d726ebc3011fa6d320f63",
       "mode": "0o644"
     },
     {
@@ -79,7 +99,7 @@
     },
     {
       "path": "ONBOARDING.md",
-      "sha256": "353648bb57915a1d2a2194b44a97a73fa5ce1657ec46cef69f68ad672b5c9f84",
+      "sha256": "ab873824600585d3e72e789502ab53262fe49788f82301e335c2e4a321e2e276",
       "mode": "0o644"
     },
     {
@@ -89,7 +109,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "5ac64e425e51e8e3b756a36be6345423387f5497a313bbc23d2d7935678424ed",
+      "sha256": "a0161d76b6c8b876c681f01732bda1f1e1fedc3b46918bb20aa331438452f2b3",
       "mode": "0o644"
     },
     {
@@ -198,6 +218,11 @@
       "mode": "0o644"
     },
     {
+      "path": "docs/COMECAR-NO-CHAT.md",
+      "sha256": "95d875d39ee11803672e9187a54dc2aae2439f0b71205a45ea0a3da5184a3628",
+      "mode": "0o644"
+    },
+    {
       "path": "docs/CREDITOS.md",
       "sha256": "e2413f252c0a39a50fd088925ec687b90454e2dd63d228cc9177c3b6ed4b9566",
       "mode": "0o644"
@@ -214,7 +239,7 @@
     },
     {
       "path": "docs/configuracao-tecnica.md",
-      "sha256": "f1d5189057abe2dca18c69fbc91137fa8c20126539e7544daa566b6180e04e36",
+      "sha256": "f5b5752e88f180a976f59bce1b16a9cdcf481ed3db58926e1f6921aa0a37acca",
       "mode": "0o644"
     },
     {
@@ -244,7 +269,7 @@
     },
     {
       "path": "docs/instalar-com-agente.md",
-      "sha256": "5f9ec487139cee5ded3094ad31408e57409d97c34d3c6741b8592aa779a8d751",
+      "sha256": "0b2b5447f31bc1e678a56cc6cbfb822481dd32eebbf9baf16dc302577176800b",
       "mode": "0o644"
     },
     {
@@ -279,7 +304,7 @@
     },
     {
       "path": "docs/operacao-local.md",
-      "sha256": "6bd55b4c360e6ad4b3b1ffccef55218e57340e9fe300cf5584890e0db394abf5",
+      "sha256": "27884a41e6df6aec62035e53aeb33239b3a7713d4b3ccb467852f210e0f9148b",
       "mode": "0o644"
     },
     {
@@ -699,7 +724,7 @@
     },
     {
       "path": "vagas/package.json",
-      "sha256": "b28ce05b99e7af8cb18f7cbacca6a6bff0d689cbbd2521e7fa1fe3951bf31d57",
+      "sha256": "35918d90d59d71354494b7acfe14a98241059031dfd9e121854917b6f1be510c",
       "mode": "0o644"
     },
     {
@@ -949,12 +974,12 @@
     },
     {
       "path": "vagas/src/compat-layout/conteudo.json",
-      "sha256": "a0ee9b0ce4e3ec2d4eb80217e894c112cdc9ec8306a04cc267c850c5d3c583d5",
+      "sha256": "a4f77356c02ec9b1ed3bfc8b5809953d620b88a04b8c785cead78a9d40f5e008",
       "mode": "0o644"
     },
     {
       "path": "vagas/src/compat-layout/conteudo.sha256",
-      "sha256": "4a475a52df3a5374c9622840fcc7f2e2bb0d8e74c3df45b03733024f9b571496",
+      "sha256": "854178dee7eae674f4f906fd8e6f59f8627c811a5a681c728092af20ccc6cdb1",
       "mode": "0o644"
     },
     {
@@ -969,7 +994,7 @@
     },
     {
       "path": "vagas/src/cota-apify.js",
-      "sha256": "dadbd42d13679d1a6c42515c2622fbb997c5523b39ff286a871b7ca13c93dc2d",
+      "sha256": "2ee7556341f91b0085faa37ba91a3cd5bb9aec7356e937ddf2c7883e8df7df62",
       "mode": "0o644"
     },
     {
@@ -1374,7 +1399,7 @@
     },
     {
       "path": "vagas/src/liveness.js",
-      "sha256": "bd54022cb9f2d2a2497da2fabe036c7fd17b8e7f1a30695422d96b4f34717814",
+      "sha256": "a031c0203bc0e817d9bc59fdaaa05124c93ffa6fd0727342ef069632b4800b4c",
       "mode": "0o644"
     },
     {

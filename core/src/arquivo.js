@@ -261,13 +261,18 @@ export function mesclar(linhas, { arquivo = ARQ, origem = 'local', pendenteNotio
     const alvo = similares.find(([id]) => Object.hasOwn(dados.vagas, id)) || terminal;
     const id = alvo?.[0] || linha.idExterno;
     const anterior = dados.vagas[id] || alvo?.[1] || {};
-    const status = terminal?.[1].status || anterior.status || linha.status || 'Avaliar';
+    let status = terminal?.[1].status || anterior.status || linha.status || 'Avaliar';
+    const observacao = origem === 'local' && typeof linha.validacaoPendente === 'boolean';
+    if (!terminal && observacao && anterior.status === 'Avaliar' && linha.validacaoPendente) status = 'Revisar';
+    if (!terminal && observacao && anterior.status === 'Revisar' && anterior.validacaoPendente === true && !linha.validacaoPendente) status = 'Avaliar';
     const campos = Object.fromEntries(Object.entries(linha).filter(([k, v]) => k !== 'idExterno' && v !== null && v !== undefined));
     const nova = { ...anterior, ...campos, status,
       url: linha.url || linha.link || anterior.url || null,
       idsAlternativos: [...new Set([...(anterior.idsAlternativos || []), ...(linha.idsAlternativos || []), ...(id !== linha.idExterno ? [linha.idExterno] : [])])],
       registradaEm: anterior.registradaEm || agora.toISOString(),
       historico: anterior.historico || [{ em: agora.toISOString(), de: null, para: status, por: 'rodada' }] };
+    if (observacao && anterior.status === 'Revisar' && anterior.validacaoPendente !== true) nova.validacaoPendente = false;
+    if (observacao && anterior.status && anterior.status !== status) nova.historico = [...(anterior.historico || []), { em: agora.toISOString(), de: anterior.status, para: status, por: 'validação da origem', motivo: linha.motivoValidacao || null }];
     if (linha.confianca != null) nova.compatibilidade = linha.confianca * 100;
     if (origem === 'notion') delete nova.pendenteNotion;
     else if (pendenteNotion && !CONCLUIDOS.includes(status)) nova.pendenteNotion = true;

@@ -11,8 +11,8 @@ import { consultarCota } from './cota-apify.js';
 import { criarFontes } from './fontes-registro.js';
 import { verificarVersaoGit, formatarVersaoGit } from './versao-git.js';
 import * as ddg from './busca/ddg.js';
-import { validar } from './liveness.js';
-import { juntar, reconciliarCache } from './dedupe.js';
+import { validar, aplicarValidacao } from './liveness.js';
+import { juntar, reconciliarCache, idCanonico } from './dedupe.js';
 import { avaliar } from './filtro.js';
 import { calcular, compatibilidade, faixa } from './score.js';
 import { janela, ROTULO, idadeEmDias } from './frescor.js';
@@ -124,6 +124,29 @@ async function main() {
     }
   });
 
+  let zumbisBarrados = 0;
+  // APIs de listagem comprovam presença no quadro oficial, mas snippets,
+  // portais agregadores e anúncios sem descrição exigem a origem individual.
+  const aValidar = brutas.filter(v => v.link && !v.encerrada &&
+    (v.validada !== true || !v.descricao || v.descricaoPendente || janela(v) === 'parada') &&
+    avaliar(v).passa);
+  const bloqueados = new Set();
+  const consultas = new Map();
+  for (let i = 0; i < aValidar.length; i += 6) {
+    await Promise.all(aValidar.slice(i, i + 6).map(async v => {
+      let host;
+      try { host = new URL(v.link).hostname; } catch { host = null; }
+      if (bloqueados.has(host)) { aplicarValidacao(v, { validada: false, motivo: 'fonte bloqueada nesta rodada' }); return; }
+      if (!consultas.has(v.link)) consultas.set(v.link, validar(v.link, { tituloEsperado: v.titulo, empresaEsperada: v.empresa }));
+      const prova = await consultas.get(v.link);
+      if ([403, 429, 999].includes(prova.http)) bloqueados.add(host);
+      aplicarValidacao(v, prova);
+      if (v.encerrada) zumbisBarrados++;
+    }));
+    await dormir(250);
+  }
+  if (aValidar.length) console.log(`  ${aValidar.length} anúncios consultados na origem; ${aValidar.filter(v => v.validada).length} com estado comprovado`);
+
   const { vagas: unicas, colisoes } = juntar(brutas, { identidadeEstrita: true });
 
   // ---------- Camada 2: busca site: ----------
@@ -152,7 +175,6 @@ async function main() {
   // ---------- Camada 3: portao de vida ----------
   console.log('\n[camada 3] portao de vida');
   const novasDaBusca = [];
-  let zumbisBarrados = 0;
 
   for (const a of achadosBusca.slice(0, 25)) {
     const v = await validar(a.link);
@@ -175,23 +197,12 @@ async function main() {
       validada: v.validada === true,
       descricaoPendente: true,
     };
+    aplicarValidacao(vaga, v);
     if (vaga.encerrada) zumbisBarrados++;
     novasDaBusca.push(vaga);
     await dormir(500);
   }
   console.log(`  ${novasDaBusca.length} validadas, ${zumbisBarrados} com inscricao encerrada`);
-
-  // revalida as paradas da camada 1
-  const paradas = unicas.filter((v) => janela(v) === 'parada' && v.link);
-  for (const v of paradas.slice(0, 15)) {
-    const r = await validar(v.link);
-    if (r.validada) {
-      v.statusFonte = r.statusFonte || v.statusFonte;
-      if (r.encerrada) { v.encerrada = true; zumbisBarrados++; }
-    }
-    await dormir(500);
-  }
-  if (paradas.length) console.log(`  ${Math.min(paradas.length, 15)} vagas paradas revalidadas`);
 
   // ---------- Filtro e score ----------
   const julgamentos = semantico.carregar();
@@ -248,6 +259,11 @@ async function main() {
   const metricasFontes = metricasPorFonte({ contadores, unicas, anteriores: linhaDeBase });
   const novas = contarNovasUnicas(aprovadas, linhaDeBase);
   const indiceAnterior = indiceIdentidade(Object.values(c.vagas));
+  const fechadas = new Set(todas.filter(v => v.encerrada && v.validada === true)
+    .flatMap(v => [idCanonico(v), v.idExterno, ...(v.idsAlternativos || [])]).filter(Boolean));
+  for (const v of Object.values(c.vagas)) {
+    if ([idCanonico(v), v.idExterno, ...(v.idsAlternativos || [])].some(id => fechadas.has(id))) v.encerrada = true;
+  }
   for (const v of aprovadas) {
     if (!c.vagas[v.idExterno]) v.encontradaEm = vagaNaLinhaDeBase(v, indiceAnterior)?.encontradaEm ?? new Date().toISOString();
     c.vagas[v.idExterno] = { ...(c.vagas[v.idExterno] || {}), ...v };
@@ -277,10 +293,13 @@ async function main() {
   cache.salvar(c);
 
   // Local primeiro, preservando a escolha de destino e qualquer status terminal conhecido.
-  const candidatas = aprovadas.filter(v => !v.concluida);
+  const candidatas = aprovadas.filter(v => !v.concluida).map(v => {
+    const validacaoPendente = v.validada !== true || !v.descricao || v.descricaoPendente === true;
+    return { ...v, validacaoPendente, status: validacaoPendente ? 'Revisar' : 'Avaliar' };
+  });
   const usaNotion = fonteEstado().fonte === 'notion';
   const antesQuadro = arquivo.carregarOperacional();
-  arquivo.mesclar(candidatas.map(v => ({ ...v, url: v.link, status: 'Avaliar' })), { pendenteNotion: usaNotion });
+  arquivo.mesclar(candidatas.map(v => ({ ...v, url: v.link })), { pendenteNotion: usaNotion });
   let sincronizacaoNotion = null;
   if (usaNotion) {
     try { filaNotion.enfileirar(candidatas); sincronizacaoNotion = { ...filaNotion.resumoFila(), destinoConfirmado: false, referencia: 'data/fila-notion.json' }; }

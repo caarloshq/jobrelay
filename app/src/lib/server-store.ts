@@ -9,8 +9,9 @@ export const STATUSES = [
   "Já apliquei",
   "Entrevista",
   "Cancelada",
+  "Revisar",
 ]
-const allowedStatuses = new Set([...STATUSES, "Aplicado por IA", "Revisar"])
+const allowedStatuses = new Set([...STATUSES, "Aplicado por IA"])
 
 export class BoardError extends Error {
   status: number

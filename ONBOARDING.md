@@ -50,7 +50,7 @@ Em candidaturas, o padrão é **só mapear e avaliar**. Se escolher candidaturas
 
 As **fontes de respostas** têm uma escolha separada do quadro de vagas. O assistente perguntará se você quer guardar as respostas somente nos Markdown locais (padrão) ou também numa página sua do Notion. Na segunda opção, os Markdown continuam obrigatórios e o assistente atualiza e confere os dois lugares. A conexão Notion é configurada na ferramenta do assistente, sem token no chat. Divergência pendente bloqueia apenas a resposta ou campo afetado até a conferência. Para conferir a preferência local: `cd vagas && npm run fonte:respostas -- --estado`.
 
-A rodada recorrente começa **desligada**. Se você a escolher, a tela de sucesso entregará as instruções ao assistente que crie uma tarefa no agendador nativo a cada 4 horas. A Apify deve executar no máximo uma vez por dia, mesmo que haja mais rodadas. O formulário grava a política local em `vagas/data/politica-autonomia.json`, mas não cria a tarefa. Ela depende de o computador e as conexões estarem disponíveis.
+A rodada recorrente começa **desligada**. Ao concluir, o assistente verifica se já existe uma tarefa desta instalação. Se não existir, faz a última pergunta: “Quer que eu configure a busca de vagas todos os dias às 8h, no seu fuso horário?”. Somente após confirmar, ele cria a tarefa no agendador nativo e informa o identificador e a próxima execução. Uma recusa explícita mantém a busca manual. A Apify deve executar no máximo uma vez por dia, mesmo que haja mais rodadas. O formulário grava a política local em `vagas/data/politica-autonomia.json`, mas não cria a tarefa. Ela depende de o computador e as conexões estarem disponíveis.
 
 A opção **Verificar atualizações ao iniciar**, recomendada, tem um switch próprio. Quando ativada, consulta a versão estável antes de começar e pede sua confirmação antes de baixar e instalar, respeitando as proteções. Desligada, não consultam nem instalam releases nesse fluxo. A checagem agendada de releases é uma escolha separada.
 
@@ -60,7 +60,7 @@ A opção **Testar captura do LinkedIn (beta)** vem desligada. As consultas usam
 
 ## 7. Inclua vagas do LinkedIn pela Apify, se quiser
 
-Essa conexão usa a Apify, um serviço externo de coleta de vagas. Confira os custos na sua conta antes de usá-la. Sem essa conexão, a busca usa as outras fontes.
+Essa conexão usa a franquia gratuita da Apify para coletar vagas do LinkedIn. Após conectar, o JobRelay usa os créditos disponíveis e continua pelas outras fontes quando o saldo acaba. A conexão é opcional.
 
 A tela mostra onde copiar a chave de acesso, chamada de token, e onde colá-la. Cole apenas no campo indicado, nunca na conversa com a IA. Você pode deixar o campo vazio e configurar depois.
 
@@ -74,8 +74,8 @@ O assistente vai:
 - Preparar o currículo no idioma escolhido para você conferir.
 - Ajustar a busca à sua profissão e verificar se a configuração está completa.
 - Configurar a fonte de estado, a fonte de respostas e o modo de candidatura escolhidos, sem inferir consentimento.
-- Se você ativou a autonomia, criar e confirmar no chat a tarefa recorrente de 4 horas no agendador nativo do assistente.
 - Se você usou o prompt de instalação do README, configurar também a [checagem de releases](ATUALIZAR.md#confira-releases-a-cada-três-dias-pelo-assistente), independente da autonomia de candidaturas, e conferir sua criação na ferramenta.
+- Como última pergunta, conferir a tarefa de busca existente ou oferecer a agenda diária às 8h, aguardando sua confirmação antes de criar. Se o agendador estiver indisponível, informar a pendência.
 
 Ao terminar o formulário, tudo está salvo neste computador. A configuração fica concluída depois que o assistente prepara o currículo e ajusta a busca. Aguarde essa confirmação antes de iniciar a primeira busca.
 

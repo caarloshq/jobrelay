@@ -59,7 +59,7 @@ export async function coletar() {
       prazo: null,
       salarioBruto: null,
       statusFonte: null,
-      validada: true,
+      validada: false,
     });
   }
 

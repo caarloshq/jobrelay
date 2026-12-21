@@ -18,6 +18,22 @@ Esta é a entrada independente para buscar, avaliar e preparar vagas. Execute os
 
 A coleta conserva os papéis de busca, preparação, maestro e revisão. Ela atualiza o quadro local por padrão; Notion é opcional e exige conexão autorizada para sincronizar. A coleta operacional lê e grava o quadro local persistido e enfileira a sincronização pendente; GUI e preflight de candidatura com Notion exigem snapshot completo da própria instalação. Nenhuma coleta autoriza o preenchimento ou envio de candidatura.
 
+## Recuperar o anúncio individual e confirmar inscrição
+
+Use a URL individual e a identidade publicadas pela origem. Uma resposta HTTP 200, resultado de busca, perfil da empresa, página de login, listagem de agregador ou casca JavaScript não confirma inscrição. Considere a vaga aberta apenas com status explícito da API pública da própria requisição ou evidência de inscrição na página individual. A descrição deve vir do anúncio correspondente; trecho truncado fica pendente. Confirme empresa, cargo, ID, URL canônica, datas e requisitos. Ausência de salário fica vazia. Bloqueio, timeout e acesso inconclusivo ficam em Revisar, separados de encerramento explícito. Não recrie URL por palpite; se a origem mudar de endereço, confira a mesma identidade antes de substituir o link existente.
+
+| Fonte | Recuperação quando a página falhar |
+|---|---|
+| InHire | Extraia tenant de `<tenant>.inhire.app` e UUID do anúncio. Consulte GET `https://api.inhire.app/job-posts/public/pages/<UUID>` com cabeçalhos `X-Inhire-Client: web-inhire` e `X-Tenant: <tenant>`. Confira jobId e status; recupere displayName, description, publishedAt e workplaceType. Gere o link `https://<tenant>.inhire.app/vagas/<UUID>/<slug-do-displayName>` a partir do cargo retornado, inclusive quando o link indexado termina em `/-`. A página depende de JavaScript; use navegador renderizado quando o chat não puder enviar cabeçalhos. Reavalie banco de talentos pelo título e descrição reais. |
+| Greenhouse | Use GET `https://boards-api.greenhouse.io/v1/boards/<empresa>/jobs/<ID>?content=true` (host regional quando aplicável). Confira id e content, e preserve a URL pública do anúncio, não a URL JSON. |
+| Lever | Use GET `https://api.lever.co/v0/postings/<empresa>/<UUID>?mode=json` (host EU quando aplicável). Confira id, descrição e hostedUrl; 404 ou erro da ferramenta exige nova conferência, não equivale automaticamente a vaga encerrada. |
+| Ashby | Consulte `https://api.ashbyhq.com/posting-api/job-board/<empresa>` quando a ferramenta e as regras do provedor permitirem; localize a requisição exata pelo UUID em jobUrl ou ID. Use descrição e link oficiais da vaga. |
+| Workable | Consulte a listagem pública `https://apply.workable.com/api/v1/widget/accounts/<empresa>?details=true` e compare shortcode/ID com a URL. |
+| SmartRecruiters | Consulte `https://api.smartrecruiters.com/v1/companies/<empresa>/postings/<ID>`; confira a identidade e recupere descrição, usando o link público em jobs.smartrecruiters.com. |
+| Demais fontes nacionais e internacionais | Abra o anúncio individual; procure JobPosting estruturado e ação de inscrição explícita. Em agregadores, siga somente o link individual do empregador/ATS associado à vaga e confira a identidade e o cargo. Se não puder abrir por JavaScript, login ou bloqueio, use acesso humano/navegador autorizado ou mantenha Revisar, sem inventar descrição nem contornar restrições. |
+
+Em todas as fontes, registre o que foi confirmado e por qual URL ou API, inclusive encerramento e indisponibilidade. Registre cobertura parcial quando a consulta falhar. Sem descrição integral, não atribua a parcela de leitura; sem inscrição comprovada, use o teto de não validada e mantenha pendência fora de candidaturas prontas. Preserve status humano, recibos e histórico existentes ao reparar a URL.
+
 ## 1. O quadro é o estado
 
 Desde 2026-09-14 o estado das vagas mora em `local/data/quadro.json`, o quadro local (`cd vagas && npm run quadro` abre no navegador). A rodada lê esse arquivo sozinha: não existe passo de espelhar. Vaga com status `Já apliquei`, `Entrevista` ou `Cancelada` está **concluída**: sai do radar e da fila de leitura, e continua no quadro com o histórico. `Avaliar` e `Aplicar` seguem ativas.
@@ -36,15 +52,15 @@ cd vagas && npm run rodada
 
 Roda camadas 1, 3 e 4. Expurga do cache o que não passa mais no filtro atual — apertar uma regra em `local/config/` tem efeito aqui, sem precisar refetch.
 
-Na agenda de quatro em quatro horas, usar `cd vagas && npm run rodada -- --forcar` para atualizar as outras fontes no mesmo dia. `--forcar` só libera a repetição da rodada local; a cota paga do Apify continua limitada a uma tentativa diária.
+Para uma rodada adicional no mesmo dia, usar `cd vagas && npm run rodada -- --forcar` para atualizar as outras fontes no mesmo dia. `--forcar` só libera a repetição da rodada local; a cota paga do Apify continua limitada a uma tentativa diária.
 
 ## 2.5. Camada 4 — LinkedIn
 
-A primeira rodada do dia com Apify configurada pode disparar o Actor ou a Task paga, após gravar a intenção em `local/data/cota-apify.json`. As rodadas seguintes consultam a cota e reutilizam o último run por GET, sem novo POST. Se o POST teve resposta incerta, manter a cota consumida e conferir o run existente; não repetir o disparo.
+A primeira rodada do dia com Apify configurada verifica automaticamente os créditos do plano gratuito e o limite rígido. Com saldo disponível, grava a intenção em `local/data/cota-apify.json` antes do POST e limita a execução do Actor ou da Task ao saldo gratuito. Se a franquia estiver esgotada ou não verificável, a coleta segue pelas demais fontes sem novo disparo nem pedido de confirmação. As rodadas seguintes consultam a cota e reutilizam o último run por GET quando a franquia gratuita ainda permite a leitura, sem novo POST. O saldo é conferido novamente antes de baixar o dataset. Se o POST teve resposta incerta, manter a cota consumida e conferir o run existente; não repetir o disparo.
 
 Sem `APIFY_TOKEN` em `local/.env`, a camada 4 não entra e as outras seguem normalmente. Com o token, a primeira tentativa paga usa o Actor de `local/config/linkedin.json` com a busca de lá; com `APIFY_TASK` também no `.env`, a Task manda e o arquivo é ignorado. As consultas seguintes do dia usam o último run por GET.
 
-Para reimportar o último dataset sem gastar crédito também fora da rodada:
+Para reimportar o último dataset sem novo disparo também fora da rodada:
 
 ```bash
 cd vagas && npm run apify -- --ultimo

@@ -223,3 +223,12 @@ test('IDs no caminho de anúncio prevalecem sobre campanha e cargo comuns', () =
     assert.equal(juntar(vagas).vagas.length,2);
   }
 });
+
+test('espelho sem confirmação não vence anúncio individual validado; encerramento confirmado da mesma identidade prevalece', () => {
+  const link = 'https://empresa.gupy.io/jobs/987654';
+  const origem = { idExterno: 'gupy:987654', fonte: 'Gupy', titulo: 'Analista', link, validada: false };
+  const espelho = { idExterno: 'remotar:42', fonte: 'Remotar', titulo: 'Analista', link, validada: true, encerrada: false };
+  assert.equal(juntar([{ ...origem }, { ...espelho }], { identidadeEstrita: true }).vagas[0].validada, true);
+  const encerrada = { ...origem, validada: true, encerrada: true };
+  assert.equal(juntar([{ ...espelho }, encerrada], { identidadeEstrita: true }).vagas[0].encerrada, true);
+});

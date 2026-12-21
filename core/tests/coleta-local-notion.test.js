@@ -29,7 +29,7 @@ test('entrada principal coleta offline no modo Notion sem snapshot e preserva te
     if (url.endsWith('/src/versao-git.js')) return {format:'module',shortCircuit:true,source:"export const verificarVersaoGit=async()=>({estado:'fixture'}); export const formatarVersaoGit=()=> 'Fixture offline';"};
     if (url.endsWith('/src/filtro.js')) return {format:'module',shortCircuit:true,source:"export const avaliar=(vaga)=>vaga.idExterno==='gupy:fora'?{passa:false,motivo:'titulo fora da area'}:{passa:true};"};
     if (url.endsWith('/src/mercado.js')) return {format:'module',shortCircuit:true,source:"export const fontesAtivas=(fontes)=>fontes; export const descontoMercado=()=>0;"};
-    if (url.endsWith('/src/liveness.js')) return {format:'module',shortCircuit:true,source:"export const validar=async()=>({validada:true});"};
+    if (url.endsWith('/src/liveness.js')) return {format:'module',shortCircuit:true,source:"export const validar=async()=>({validada:true,encerrada:false}); export { aplicarValidacao } from "+JSON.stringify(url+"?fixture=real")+";"};
     const loaded=await next(url,context);
     if (url.endsWith('/src/config.js')) return {...loaded,source:loaded.source.toString().replace(\"export const perfil = ler('perfil.json');\",\"export const perfil = { ...ler('perfil.json'), _configurado:true };\")};
     return loaded;

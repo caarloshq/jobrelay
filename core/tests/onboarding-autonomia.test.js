@@ -13,7 +13,9 @@ fs.mkdirSync(base, { recursive: true });
 test('padrão desliga autonomia e candidatura, com intervalo e cota fixos', t => {
   const dados = fs.mkdtempSync(path.join(base, 'fixture-'));
   t.after(() => fs.rmSync(dados, { recursive: true, force: true }));
-  assert.deepEqual(lerPolitica(dados), { ativa: false, atualizarAutomaticamente: true, frentes: ['coleta', 'aplicacao'], intervaloHoras: 4, apifyMaximoPorDia: 1, modoCandidatura: 'mapear' });
+  assert.deepEqual(lerPolitica(dados), { ativa: false, atualizarAutomaticamente: true, frentes: ['coleta', 'aplicacao'], intervaloHoras: 24, apifyMaximoPorDia: 1, modoCandidatura: 'mapear' });
+  fs.writeFileSync(path.join(dados, 'politica-autonomia.json'), JSON.stringify({ ...lerPolitica(dados), intervaloHoras: 4 }));
+  assert.equal(lerPolitica(dados).intervaloHoras, 4);
   const escolhas = normalizarEscolhas({ fonteEstado: 'local', modoCandidatura: 'mapear', autonomia: false });
   salvarPolitica(dados, escolhas.politica);
   assert.deepEqual(lerPolitica(dados), escolhas.politica);
@@ -22,8 +24,10 @@ test('padrão desliga autonomia e candidatura, com intervalo e cota fixos', t =>
 test('Chrome e Notion geram instrução de confirmação sem autorizar envio', () => {
   const escolhas = normalizarEscolhas({ fonteEstado: 'notion', databaseId: '123456781234123412341234567890ab', modoCandidatura: 'chrome_assistido', autonomia: true });
   const prompt = instrucaoOnboarding({ ...escolhas, politica: escolhas.politica });
-  assert.match(prompt, /agendador nativo.*4 horas/);
+  assert.match(prompt, /agendador nativo.*todos os dias às 8h/);
   assert.match(prompt, /no máximo uma execução da Apify por dia/);
+  assert.match(prompt, /Aguarde o sim explícito/);
+  assert.match(prompt, /preserve a tarefa, sem duplicar/);
   assert.match(prompt, /não autoriza preenchimento ou envio irrestrito/);
   assert.match(prompt, /database ID 123456781234123412341234567890ab/);
   assert.match(prompt, /respostas só nos Markdown locais.*Markdown local \+ minha página Notion/);

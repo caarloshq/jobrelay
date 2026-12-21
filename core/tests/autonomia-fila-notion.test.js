@@ -77,3 +77,28 @@ test('terminal local prevalece sem reconciliar snapshot terminal divergente', ()
   assert.equal(r.conflitosStatus[0].motivo, 'RECONCILIACAO_OBRIGATORIA');
   assert.equal(r.vagas.b.status, 'Aplicado por IA');
 });
+
+test('fila acompanha mudança automática de validação na mesma página e preserva status humano', () => {
+  const nova = { ...vaga(), status: 'Avaliar', validacaoPendente: false };
+  arquivo.mesclar([nova]);
+  fila.enfileirar([nova]);
+  fila.marcarGravado(nova.idExterno, 'pagina-1', { provaRef: `${nova.idExterno}|pagina-1|fixture` });
+  const incerta = { ...nova, status: 'Revisar', validacaoPendente: true };
+  arquivo.mesclar([incerta]);
+  const alias = { ...incerta, idExterno: 'outra:alias' };
+  arquivo.mesclar([alias]);
+  fila.enfileirar([alias]);
+  const [pendente] = fila.pendentes();
+  assert.equal(pendente.status, 'Revisar');
+  assert.equal(pendente.idExterno, nova.idExterno);
+  assert.equal(fila.pendentes().length, 1);
+  assert.equal(pendente.paginaId, 'pagina-1');
+  assert.throws(() => fila.marcarGravado(nova.idExterno, 'nova-pagina', { provaRef: `${nova.idExterno}|nova-pagina|fixture` }), /PAGINA_EXISTENTE_DIVERGENTE/);
+  fila.marcarGravado(nova.idExterno, 'pagina-1', { provaRef: `${nova.idExterno}|pagina-1|fixture` });
+  const quadro = ler('quadro.json');
+  quadro.vagas[nova.idExterno].status = 'Aplicar';
+  gravarJsonAtomico(path.join(dados, 'quadro.json'), quadro);
+  arquivo.mesclar([nova]);
+  fila.enfileirar([nova]);
+  assert.equal(ler('quadro.json').vagas[nova.idExterno].status, 'Aplicar');
+});

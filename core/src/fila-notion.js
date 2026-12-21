@@ -35,11 +35,22 @@ export function enfileirar(vagas, { arquivo = arquivoPadrao(), espelho, agora = 
   for (const v of vagas) {
     if (!v?.idExterno) falha('VAGA_SEM_IDENTIDADE');
     if (espelhoLocal.concluidaOperacional(v, conhecido)) continue;
-    const existente = dados.itens[v.idExterno];
-    if (existente?.estado === 'gravado') continue;
-    if (!existente) { novos++; dados.itens[v.idExterno] = { idExterno: v.idExterno, estado: 'pendente', criadoEm: agora.toISOString(), tentativas: 0, ...campos(v) }; }
-    else Object.assign(existente, campos(v));
-    linhas.push({ idExterno: v.idExterno, status: v.status || 'Avaliar', empresa: v.empresa, titulo: v.titulo, url: v.link || v.url,
+    const linhaEfetiva = Object.entries(conhecido.vagas).find(([id, linha]) => id === v.idExterno || linha.idsAlternativos?.includes(v.idExterno));
+    const [id, efetiva] = linhaEfetiva || [v.idExterno, null];
+    const projetada = { ...v, status: efetiva?.status || v.status };
+    const existente = dados.itens[id];
+    const transicao = efetiva?.historico?.at(-1);
+    const mudouValidacao = transicao?.por === 'validação da origem' && transicao.para === projetada.status;
+    if (!existente && efetiva?.paginaId && !mudouValidacao) continue;
+    if (existente?.estado === 'gravado') {
+      if (!mudouValidacao || existente.status === projetada.status) continue;
+      existente.estado = 'pendente';
+      existente.criadoEm = agora.toISOString();
+      existente.tentativas = 0;
+    }
+    if (!existente) { novos++; dados.itens[id] = { idExterno: id, estado: 'pendente', criadoEm: agora.toISOString(), tentativas: 0, ...(efetiva?.paginaId ? { paginaId: efetiva.paginaId } : {}), ...campos(projetada) }; }
+    else Object.assign(existente, campos(projetada));
+    linhas.push({ idExterno: id, status: projetada.status || 'Avaliar', empresa: v.empresa, titulo: v.titulo, url: v.link || v.url,
       confianca: Number.isFinite(v.compatibilidade) ? v.compatibilidade / 100 : null, fonte: v.fonte });
   }
   // Local primeiro: se o espelho não gravar, a fila não promete o que o estado local não tem.
@@ -60,6 +71,7 @@ export function marcarGravado(idExterno, paginaId, { arquivo = arquivoPadrao(), 
   const dados = lerEstado(arquivo, inicial());
   const item = dados.itens[idExterno];
   if (!item) falha('ITEM_AUSENTE');
+  if (item.paginaId && item.paginaId !== paginaId.trim()) falha('PAGINA_EXISTENTE_DIVERGENTE');
   item.estado = 'gravado'; item.paginaId = paginaId.trim(); item.gravadoEm = agora.toISOString(); item.provaRef = provaRef; delete item.ultimoErro;
   mesclar([{ idExterno, empresa: item.empresa, titulo: item.titulo, url: item.link, paginaId: item.paginaId }],
     { ...(espelho ? { arquivo: espelho } : {}), origem: 'notion', agora });

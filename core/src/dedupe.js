@@ -255,7 +255,16 @@ export function juntar(lista, { identidadeEstrita = false } = {}) {
     }
 
     colisoes++;
-    if (prioridade(v.fonte) > prioridade(existente.fonte) || (prioridade(v.fonte) === prioridade(existente.fonte) && `${v.fonte}|${v.idExterno}|${v.link}`.localeCompare(`${existente.fonte}|${existente.idExterno}|${existente.link}`) < 0)) {
+    const confirmadoV = v.validada === true && v.encerrada !== true;
+    const confirmadoExistente = existente.validada === true && existente.encerrada !== true;
+    const encerramentoV = v.validada === true && v.encerrada === true;
+    const encerramentoExistente = existente.validada === true && existente.encerrada === true;
+    const identidadeIgual = canonico === idCanonico(existente) || (!!link && link === normalizarLink(existente.link));
+    const evidenciaV = identidadeIgual && encerramentoV ? 3 : confirmadoV ? 2 : encerramentoV ? 0 : 1;
+    const evidenciaExistente = identidadeIgual && encerramentoExistente ? 3 : confirmadoExistente ? 2 : encerramentoExistente ? 0 : 1;
+    if (evidenciaV > evidenciaExistente ||
+        (evidenciaV === evidenciaExistente && (prioridade(v.fonte) > prioridade(existente.fonte) ||
+        (prioridade(v.fonte) === prioridade(existente.fonte) && `${v.fonte}|${v.idExterno}|${v.link}`.localeCompare(`${existente.fonte}|${existente.idExterno}|${existente.link}`) < 0)))) {
       for (const campo of ['descricao','salarioBruto','atualizadaEm','publicadaEm','cidade','estado']) if (!v[campo] && existente[campo]) v[campo]=existente[campo];
       Object.assign(v, fundirModalidade(v,existente));
       for (const mapa of [porId,porLink,porCanonico,porAnuncio,porRequisicao]) for (const [chave,valor] of mapa) if (valor===existente) mapa.set(chave,v);

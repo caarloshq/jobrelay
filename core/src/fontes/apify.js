@@ -2,7 +2,7 @@
 //
 // O Apify ja faz o scraping; aqui so se dispara o Actor (ou a sua Task, se
 // APIFY_TASK existir), espera, baixa o dataset e normaliza para o pipeline. NAO ha scraping proprio, e
-// nao deve haver: o LinkedIn bloqueia, e a Task ja e paga e mantida.
+// nao deve haver: o LinkedIn bloqueia. O disparo usa exclusivamente os créditos gratuitos.
 //
 // O token mora em `.env`, que e gitignored. Sem ele esta fonte nao roda, e
 // isso nao pode derrubar a rodada — as outras continuam.
@@ -21,7 +21,7 @@
 //   - `seniorityLevel` traz "Entry level", que e junior e tem que sair.
 import { limparHtml } from '../util.js';
 import { paraNumero } from '../salario.js';
-import { reservarDisparo, confirmarDisparo } from '../cota-apify.js';
+import { exigirCotaDisponivel, reservarDisparo, confirmarDisparo } from '../cota-apify.js';
 
 export const NOME = 'LinkedIn (Apify)';
 const BASE = 'https://api.apify.com/v2';
@@ -199,23 +199,60 @@ export function normalizar(item, agora = new Date()) {
     // Nivel so viaja quando o LinkedIn foi conclusivo; senao o senioridade.js
     // le titulo e descricao, como faz para as outras fontes.
     ...(nivel ? { senioridade: nivel } : {}),
-    validada: true,
+    validada: false,
   };
 }
 
 // ---------- rede ----------
 
 async function api(caminho, token, opcoes = {}) {
-  const sep = caminho.includes('?') ? '&' : '?';
-  const r = await fetch(`${BASE}${caminho}${sep}token=${token}`, opcoes);
+  const r = await fetch(`${BASE}${caminho}`, {
+    ...opcoes,
+    headers: { ...opcoes.headers, Authorization: `Bearer ${token}` },
+  });
   if (!r.ok) throw new Error(`Apify ${r.status} em ${caminho.split('?')[0]}`);
   return r.json();
 }
 
-async function disparoPago(caminho, token, opcoes) {
-  const reserva = reservarDisparo(); // intenção durável antes de qualquer POST pago
+class FranquiaIndisponivel extends Error {
+  constructor() {
+    super('APIFY_FRANQUIA_INDISPONIVEL');
+  }
+}
+
+/** Confere plano gratuito e limite rígido do provedor, sem registrar dados da conta. */
+async function saldoGratuito(token) {
+  let plano, consumo;
+  try {
+    plano = (await api('/users/me', token, { signal: AbortSignal.timeout(8000) })).data?.plan;
+    consumo = (await api('/users/me/limits', token, { signal: AbortSignal.timeout(8000) })).data;
+  } catch {
+    throw new FranquiaIndisponivel();
+  }
+  const creditos = plano?.monthlyUsageCreditsUsd;
+  const limite = consumo?.limits?.maxMonthlyUsageUsd;
+  const usado = consumo?.current?.monthlyUsageUsd;
+  if (plano?.monthlyBasePriceUsd !== 0 || plano?.isEnabled !== true ||
+      !Number.isFinite(creditos) || creditos <= 0 ||
+      !Number.isFinite(limite) || limite <= 0 || limite > creditos ||
+      !Number.isFinite(usado) || usado < 0) {
+    throw new FranquiaIndisponivel();
+  }
+  // Arredonda o teto para baixo para não superar o saldo, inclusive no fim do ciclo.
+  const saldo = Math.floor((limite - usado) * 1000) / 1000;
+  if (saldo <= 0) throw new FranquiaIndisponivel();
+  return saldo;
+}
+
+async function disparoComCreditos(caminho, token, opcoes) {
+  // Uma cota já usada não consulta a conta nem tenta outro POST.
+  exigirCotaDisponivel();
+  const saldo = await saldoGratuito(token);
+  const reserva = reservarDisparo(); // intenção durável antes de qualquer POST
+  const sep = caminho.includes('?') ? '&' : '?';
+  const limitado = `${caminho}${sep}maxTotalChargeUsd=${saldo}`;
   let run;
-  try { run = (await api(caminho, token, opcoes)).data; }
+  try { run = (await api(limitado, token, opcoes)).data; }
   catch { throw new Error('APIFY_DISPARO_INCERTO: cota diária reservada; consulte o run por GET ou reimporte com --ultimo antes de agir.'); }
   try { confirmarDisparo({ ...reserva, runId: run.id }); }
   catch { throw new Error('APIFY_DISPARO_INCERTO: POST respondeu, mas o run não foi salvo; consulte o run por GET ou reimporte com --ultimo.'); }
@@ -258,7 +295,7 @@ export function montarInput(cfg = {}) {
 
 /** Dispara o Actor com input e devolve o run, sem esperar. */
 export async function dispararActor(actor, input, token, { memoriaMb = 512, timeoutS = 480 } = {}) {
-  return disparoPago(`/acts/${actor}/runs?memory=${memoriaMb}&timeout=${timeoutS}`, token, {
+  return disparoComCreditos(`/acts/${actor}/runs?memory=${memoriaMb}&timeout=${timeoutS}`, token, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(input),
@@ -267,7 +304,7 @@ export async function dispararActor(actor, input, token, { memoriaMb = 512, time
 
 /** Dispara a Task e devolve o run, sem esperar. */
 export async function dispararTask(task, token) {
-  return disparoPago(`/actor-tasks/${task}/runs`, token, { method: 'POST' });
+  return disparoComCreditos(`/actor-tasks/${task}/runs`, token, { method: 'POST' });
 }
 
 /**
@@ -290,12 +327,13 @@ export async function aguardar(runId, token, { tetoMs = 8 * 60 * 1000, intervalo
 }
 
 export async function baixarDataset(datasetId, token) {
+  await saldoGratuito(token);
   const j = await api(`/datasets/${datasetId}/items`, token);
   return Array.isArray(j) ? j : [];
 }
 
 /**
- * Ultimo run bem-sucedido, para reimportar sem gastar credito. Task e Actor
+ * Ultimo run bem-sucedido, para reimportar sem novo disparo. Task e Actor
  * guardam os runs em lugares diferentes da API, por isso os dois caminhos.
  */
 export async function ultimoRun({ task, actor }, token) {
@@ -333,21 +371,29 @@ export async function coletar({ token, task, linkedin, usarUltimo = false, aoAnd
   const m = modo({ token, task, linkedin });
   if (m === 'desligado') throw new Error('APIFY_TOKEN ausente, ou config/linkedin.json sem actor e busca: veja .env.example');
 
-  let run;
-  if (usarUltimo) {
-    run = await ultimoRun({ task, actor: linkedin?.actor }, token);
-    if (!run) throw new Error('nenhum run bem-sucedido para reimportar');
-  } else if (m === 'task') {
-    const disparado = await dispararTask(task, token);
-    run = await aguardar(disparado.id, token, { aoAndar });
-  } else {
-    const disparado = await dispararActor(linkedin.actor, montarInput(linkedin), token, {
-      memoriaMb: linkedin.memoria_mb, timeoutS: linkedin.timeout_s,
-    });
-    run = await aguardar(disparado.id, token, { aoAndar });
+  let run, itens;
+  try {
+    if (usarUltimo) {
+      // A leitura de resultados também pode consumir créditos na plataforma.
+      await saldoGratuito(token);
+      run = await ultimoRun({ task, actor: linkedin?.actor }, token);
+      if (!run) throw new Error('nenhum run bem-sucedido para reimportar');
+    } else {
+      const disparado = m === 'task'
+        ? await dispararTask(task, token)
+        : await dispararActor(linkedin.actor, montarInput(linkedin), token, {
+          memoriaMb: linkedin.memoria_mb, timeoutS: linkedin.timeout_s,
+        });
+      run = await aguardar(disparado.id, token, { aoAndar });
+    }
+    itens = await baixarDataset(run.defaultDatasetId, token);
+  } catch (erro) {
+    if (!(erro instanceof FranquiaIndisponivel)) throw erro;
+    return {
+      vagas: [],
+      contador: { brutas: 0, normalizadas: 0, estado: 'franquia_indisponivel', modo: m, ...(run ? { runId: run.id } : {}) },
+    };
   }
-
-  const itens = await baixarDataset(run.defaultDatasetId, token);
   const vagas = [];
   let semLink = 0;
   let semData = 0;

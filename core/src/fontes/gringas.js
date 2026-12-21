@@ -77,7 +77,8 @@ export function paraVaga(item, entrada, idProvedor, criterios = palavras) {
     prazo: null,
     salarioBruto: null,
     statusFonte: null,
-    validada: true,
+    validada: false,
+    descricaoPendente: true,
     elegibilidadeLatam: eleg.latam,
     elegibilidadeMotivo: eleg.motivo,
   }, { localizacao: item.location,campos:[{campo:'workplaceType',valor:item.workplaceType},{campo:'workArrangement',valor:item.workArrangement},{campo:'telecommuting',valor:item.telecommuting===true?'remote':null}] });

@@ -52,7 +52,7 @@ function paraVaga(j) {
     statusFonte: encerrada ? 'encerrada' : 'ativa',
     encerrada,
     integradaDe: j.integrationSource || null,
-    validada: true,
+    validada: false,
   };
 }
 

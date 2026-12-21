@@ -353,7 +353,7 @@
     <div class="grupo">
       <label class="toggle">
         <input type="checkbox" role="switch" id="autonomia"><span class="switch" aria-hidden="true"></span>
-        <span><span class="t">Buscar vagas a cada 4 horas</span><br><span class="d">O assistente agenda as buscas após a configuração.</span></span>
+        <span><span class="t">Buscar vagas todos os dias às 8h</span><br><span class="d">Ao terminar, o assistente verifica se já existe uma tarefa e pede sua confirmação para criá-la.</span></span>
       </label>
       <label class="toggle">
         <input type="checkbox" role="switch" id="atualizacao" checked><span class="switch" aria-hidden="true"></span>
@@ -366,7 +366,7 @@
   <!-- 7 -->
   <section class="tela" data-passo="7">
     <h2>Vagas do LinkedIn pela Apify</h2>
-    <p class="lead">A Apify coleta vagas do LinkedIn e pode ter custos. Confira os valores na sua conta. Esta conexão é opcional.</p>
+    <p class="lead">Conecte uma conta gratuita da Apify para incluir vagas do LinkedIn enquanto houver créditos disponíveis. Esta conexão é opcional.</p>
     <div class="grupo">
       <p>1. Entre ou crie sua conta em <a href="https://apify.com" target="_blank" rel="noopener">apify.com</a>.</p>
       <p>2. Abra o coletor de vagas do LinkedIn: <a href="https://console.apify.com/actors/hKByXkMQaC5Qt9UMN/input" target="_blank" rel="noopener">console.apify.com/actors/hKByXkMQaC5Qt9UMN/input</a>.</p>
@@ -697,7 +697,7 @@
       ['Modelo', [p.aceita_remoto !== false ? 'remoto' : null, p.aceita_hibrido ? 'híbrido' : null, p.aceita_presencial ? 'presencial' : null].filter(Boolean).join(', ') + (p.cidade ? ` em ${p.cidade}` : '')],
       ['Quadro', estado.fonteEstado?.fonte === 'notion' ? 'Notion, a criar com o assistente' : 'local'],
       ['Candidaturas', estado.politica?.modoCandidatura === 'chrome_assistido' ? 'configurar com o assistente' : 'só mapear e avaliar'],
-      ['Rodada recorrente', estado.politica?.ativa ? 'a cada 4 horas' : 'desligada'],
+      ['Rodada recorrente', estado.politica?.ativa ? 'diária às 8h (a confirmar)' : 'desligada'],
       ['Frentes', valor('frentes') === 'ambas' ? 'Busca, depois fila' : valor('frentes') === 'coleta' ? 'Buscar vagas' : 'Fila existente'],
       ['Captura do LinkedIn (beta)', $('#linkedin-feed').checked ? 'Sim, junto com as outras fontes, após confirmação' : 'Não'],
       ['Checar atualização (pede confirmação)', estado.politica?.atualizarAutomaticamente !== false ? 'ativada' : 'desativada'],

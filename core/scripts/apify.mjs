@@ -1,7 +1,7 @@
 // Camada 4 — dispara a Task do Apify, espera, baixa o dataset e importa.
 //
 //   npm run apify              # dispara uma Task nova e espera terminar
-//   npm run apify -- --ultimo  # reimporta o ultimo dataset, sem gastar credito
+//   npm run apify -- --ultimo  # reimporta o ultimo dataset, sem novo disparo
 //
 // A rodada normal (`npm run rodada`) usa `--ultimo` por dentro: ela nao pode
 // ficar parada esperando um scraper de varios minutos. Disparar Task nova e
@@ -34,7 +34,7 @@ if (modo === 'desligado') {
 entrarEscritor('apify');
 const alvo = modo === 'task' ? `Task ${task}` : `Actor ${linkedin.actor} com a busca de config/linkedin.json`;
 console.log(usarUltimo
-  ? `\nReimportando o ultimo dataset (${alvo}, sem gastar credito)...\n`
+  ? `\nReimportando o ultimo dataset (${alvo}, sem novo disparo)...\n`
   : `\nDisparando ${alvo} e aguardando...\n`);
 
 let r;
@@ -49,6 +49,10 @@ try {
 }
 
 const { vagas, contador } = r;
+if (contador.estado === 'franquia_indisponivel') {
+  console.log('Coleta complementar fora desta rodada.');
+  process.exit(0);
+}
 console.log(`\n  brutas do dataset ..... ${contador.brutas}`);
 console.log(`  normalizadas .......... ${contador.normalizadas}`);
 if (contador.semLink) console.log(`  descartadas sem link .. ${contador.semLink}`);

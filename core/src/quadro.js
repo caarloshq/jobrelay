@@ -23,7 +23,7 @@ export const ARQ = join(DIR_DADOS, 'quadro.json');
 const DIR_BACKUPS = join(DIR_DADOS, 'backups');
 
 /** Ordem das colunas no quadro. `Aplicar` e a fila de quem decidiu ir; nao e concluida. */
-export const STATUS = ['Avaliar', 'Aplicar', 'Já apliquei', 'Entrevista', 'Cancelada'];
+export const STATUS = ['Avaliar', 'Aplicar', 'Já apliquei', 'Entrevista', 'Cancelada', 'Revisar'];
 /** Status que o agente usa com a candidatura automatica ligada. Nao e coluna; aparece junto de `Já apliquei`. */
 export const STATUS_EXTRA = ['Aplicado por IA'];
 export const STATUS_INICIAL = 'Avaliar';

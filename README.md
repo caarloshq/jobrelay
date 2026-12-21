@@ -11,6 +11,14 @@ Busque vagas em vários sites, organize as oportunidades em um quadro e use seu 
 - **Adapta seu currículo** para cada vaga, usando sua experiência e seus materiais.
 - **Pode se candidatar por você** pelo navegador, se você autorizar. Você também pode usar só a busca e o quadro.
 
+## Use pelo chat
+
+Abra o **ChatGPT, Claude ou Gemini** e anexe o ZIP do JobRelay, se a conversa aceitar arquivos compactados. Se o ZIP não abrir, anexe ou copie o [guia Começar no chat](docs/COMECAR-NO-CHAT.md).
+
+> Quero usar o JobRelay pelo chat. Leia o guia e me acompanhe no onboarding.
+
+Quando há acesso à web, o assistente consulta a última release estável a cada nova rodada, conduz o onboarding, otimiza o currículo, busca vagas nas fontes disponíveis e configura o painel no Notion (recomendado) ou no Google Sheets. O modo chat prepara materiais e acompanha candidaturas informadas por você. Ao final, o assistente oferece a tarefa diária às 8h, com confirmação e conforme o agendador disponível. A Apify é opcional, por conexão autorizada e somente dentro da franquia gratuita.
+
 ## Instale com um prompt
 
 Abra o **Claude Code ou o Codex** e cole:
@@ -23,13 +31,15 @@ Você deve preencher pessoalmente o onboarding HTML e confirmar o resumo. Essa e
 
 Prefere baixar a pasta? [Baixe o ZIP](https://github.com/caarloshq/jobrelay/releases/latest/download/jobrelay.zip), extraia e abra a pasta no assistente. Peça para seguir o `AGENTS.md`. O download corresponde à [última release publicada](https://github.com/caarloshq/jobrelay/releases/latest).
 
-## Três comandos para começar
+## Comandos para começar
 
 No Claude Code, use os atalhos abaixo. No Codex, selecione a skill de mesmo nome no menu de skills ou faça o pedido por escrito.
 
 | Comando | O que faz |
 |---|---|
 | `/onboarding` | Guia a configuração com você, prepara o currículo base e ajusta a busca. |
+| `/adapt-resume` | Cria, revisa e adapta currículos a partir da base aprovada. |
+| `/painel` | Abre ou organiza o quadro e acompanha as etapas das candidaturas. |
 | `/coletar` | Busca, avalia e organiza vagas no seu quadro. |
 | `/aplicar` | Retoma as vagas da fila e conduz as candidaturas que você autorizar. |
 

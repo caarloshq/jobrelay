@@ -47,12 +47,14 @@ const URLS_PUBLICAS = new Set([
   'https://api.github.com/repos/caarloshq/jobrelay',
   'https://api.github.com/repos/caarloshq/jobrelay/releases/latest',
 ]);
+// Somente os três prints públicos do onboarding da Apify em tags estáveis.
+const PRINT_ONBOARDING_PUBLICO = /^https:\/\/raw\.githubusercontent\.com\/caarloshq\/jobrelay\/v\d+\.\d+\.\d+\/docs\/img\/apify\/(01-botao-api|02-menu-api-clients|03-api-clients-copiar-token)\.webp$/;
 const URL_HTTPS = /(^|[\s('"`])https:\/\/[^\s'"`<>),\]}]+/g;
 function omitirUrlPublica(linha) {
   return linha.replace(URL_HTTPS, (trecho, prefixo) => {
     const candidato = trecho.slice(prefixo.length);
     const url = candidato.replace(/[.,;:!?]+$/, '');
-    return prefixo + (URLS_PUBLICAS.has(url) ? 'REPOSITORIO_PUBLICO' : candidato);
+    return prefixo + ((URLS_PUBLICAS.has(url) || PRINT_ONBOARDING_PUBLICO.test(url)) ? 'REPOSITORIO_PUBLICO' : candidato);
   });
 }
 

@@ -1,12 +1,16 @@
 // Uma intenção gravada antes do POST consome a cota do dia, mesmo se a resposta
 // da rede se perder. Task e Actor compartilham o mesmo arquivo por instalação.
 import path from 'node:path';
+import fs from 'node:fs';
+import { layout } from './layout.js';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { lerJsonComHash, gravarJsonAtomico } from './persistencia.js';
 import { comEscritaCentral } from './operacao.js';
 
-const DIR_PADRAO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../data');
+const RAIZ_INSTALACAO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const DIR_PADRAO = layout(RAIZ_INSTALACAO).dados;
+const DIR_LEGADO = path.join(RAIZ_INSTALACAO, 'core', 'data');
 const arquivoEm = dirDados => path.join(dirDados, 'cota-apify.json');
 const dirPadrao = () => process.env.VAGAS_DIR_DADOS ? path.resolve(process.env.VAGAS_DIR_DADOS) : DIR_PADRAO;
 const fusoPadrao = () => process.env.VAGAS_FUSO || Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -47,6 +51,19 @@ function lerCota(arquivo, fuso) {
   return dados;
 }
 
+// Versões anteriores podiam gravar a cota em core/data mesmo no layout novo.
+// Preserve os dias existentes e bloqueie novos disparos na instalação migrada.
+// A cota canônica prevalece em dias já registrados; qualquer registro de uso bloqueia o POST.
+function lerCotaInstalacao(dirDados, zona) {
+  const cota = lerCota(arquivoEm(dirDados), zona);
+  if (path.resolve(dirDados) !== DIR_PADRAO || DIR_PADRAO === DIR_LEGADO) return cota;
+  try { fs.lstatSync(arquivoEm(DIR_LEGADO)); }
+  catch (erro) { if (erro.code === 'ENOENT') return cota; throw erro; }
+  if (fs.existsSync(dirDados) && fs.realpathSync(DIR_LEGADO) === fs.realpathSync(dirDados)) return cota;
+  const legado = lerCota(arquivoEm(DIR_LEGADO), zona);
+  return { ...cota, dias: { ...legado.dias, ...cota.dias } };
+}
+
 function textoSeguro(valor, nome, padrao) {
   if (typeof valor !== 'string' || !padrao.test(valor) || /(?:token|bearer|secret|password|senha|chave)/i.test(valor)) throw new Error(`COTA_APIFY_${nome}_INVALIDO`);
   return valor;
@@ -60,8 +77,13 @@ function bloqueio(dia, uso) {
 export function consultarCota({ dirDados = dirPadrao(), agora = new Date(), fuso = fusoPadrao() } = {}) {
   const zona = fusoValido(fuso);
   const dia = diaDaInstalacao(agora, zona);
-  const uso = lerCota(arquivoEm(dirDados), zona).dias[dia] || null;
+  const uso = lerCotaInstalacao(dirDados, zona).dias[dia] || null;
   return { dia, fuso: zona, usado: Boolean(uso), uso };
+}
+
+export function exigirCotaDisponivel() {
+  const cota = consultarCota();
+  if (cota.usado) throw bloqueio(cota.dia, cota.uso);
 }
 
 export function reservarDisparo({ dirDados = dirPadrao(), agora = new Date(), fuso = fusoPadrao() } = {}) {
@@ -69,7 +91,7 @@ export function reservarDisparo({ dirDados = dirPadrao(), agora = new Date(), fu
   const dia = diaDaInstalacao(agora, zona);
   const arquivo = arquivoEm(dirDados);
   return comEscritaCentral(dirDados, () => {
-    const cota = lerCota(arquivo, zona);
+    const cota = lerCotaInstalacao(dirDados, zona);
     if (cota.dias[dia]) throw bloqueio(dia, cota.dias[dia]);
     const reservaId = crypto.randomUUID();
     cota.dias[dia] = { estado: 'reservado', reservaId, registradoEm: new Date(agora).toISOString() };
@@ -85,7 +107,7 @@ export function confirmarDisparo({ dia, reservaId, runId }, { dirDados = dirPadr
   const zona = fusoValido(fuso);
   const arquivo = arquivoEm(dirDados);
   return comEscritaCentral(dirDados, () => {
-    const cota = lerCota(arquivo, zona);
+    const cota = lerCotaInstalacao(dirDados, zona);
     const uso = cota.dias[dia];
     if (!uso || uso.reservaId !== reservaId || (uso.runId && uso.runId !== runId)) throw new Error('COTA_APIFY_RESERVA_DIVERGENTE: consulte o run por GET');
     if (uso.runId === runId) return uso;
@@ -103,7 +125,7 @@ export function registrarUsoExistente({ dia, runId, provaRef }, { dirDados = dir
   const zona = fusoValido(fuso);
   const arquivo = arquivoEm(dirDados);
   return comEscritaCentral(dirDados, () => {
-    const cota = lerCota(arquivo, zona);
+    const cota = lerCotaInstalacao(dirDados, zona);
     const uso = cota.dias[dia];
     if (uso?.runId && uso.runId !== runId) throw new Error('COTA_APIFY_USO_DIVERGENTE: não substitua um run já registrado');
     if (uso?.runId === runId && uso.provaRef === provaRef) return uso;

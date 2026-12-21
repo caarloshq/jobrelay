@@ -41,7 +41,7 @@ export const PROVEDORES = {
     url: (org) => `https://api.ashbyhq.com/posting-api/job-board/${org}?includeCompensation=true`,
     extrair: (json) => json?.jobs || [],
     normalizar: (j, org) => ({
-      id: j.id,
+      id: j.id || (j.jobUrl || '').match(/\/([0-9a-f-]{36})(?:[/?#]|$)/i)?.[1],
       titulo: j.title,
       empresa: j.organizationName || org,
       descricao: limparHtml(j.descriptionPlain || j.descriptionHtml),
@@ -64,7 +64,8 @@ export const PROVEDORES = {
       link: j.absolute_url,
       local: j.location?.name || null,
       remoto: /remote/i.test(j.location?.name || ''),
-      publicadaEm: j.updated_at || j.first_published || null,
+      publicadaEm: j.first_published || null,
+      atualizadaEm: j.updated_at || null,
       salarioBruto: null,
     }),
   },
@@ -93,7 +94,7 @@ export const PROVEDORES = {
       titulo: j.name,
       empresa: j.company?.name || org,
       descricao: limparHtml(j.jobAd?.sections?.jobDescription?.text),
-      link: j.ref || `https://jobs.smartrecruiters.com/${org}/${j.id}`,
+      link: `https://jobs.smartrecruiters.com/${org}/${j.id}`,
       local: [j.location?.city, j.location?.country].filter(Boolean).join(', ') || null,
       remoto: j.location?.remote === true,
       publicadaEm: j.releasedDate || null,
@@ -176,7 +177,7 @@ export async function coletar(empresas) {
 
     for (const bruto of itens) {
       const v = p.normalizar(bruto, org, nome);
-      if (!interessa(v.titulo)) continue;
+      if (!v.id || !v.link || !interessa(v.titulo)) continue;
 
       const eleg = avaliarElegibilidade({ restricoes: v.local, descricao: v.descricao });
       if (!eleg.entra) continue; // vaga que nao aceita LATAM nao serve
@@ -197,11 +198,12 @@ export async function coletar(empresas) {
         modelo: v.modelo || (v.remoto ? 'remoto' : null),
         remoto: v.remoto ?? null,
         publicadaEm: v.publicadaEm,
-        atualizadaEm: null,
+        atualizadaEm: v.atualizadaEm || null,
         prazo: null,
         salarioBruto: v.salarioBruto,
         statusFonte: null,
-        validada: true,
+        validada: !!v.link,
+        descricaoPendente: !v.descricao,
         elegibilidadeLatam: eleg.latam,
         elegibilidadeMotivo: eleg.motivo,
       }, { campos: [{campo:'workplaceType',valor:bruto.workplaceType},{campo:'workArrangement',valor:bruto.workArrangement},{campo:'workplace_type',valor:bruto.workplace_type}],localizacao:v.local }));

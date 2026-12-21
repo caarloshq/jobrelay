@@ -9,7 +9,7 @@ Este caminho é opcional. Recomendamos Node.js 22.23.4 ou mais recente, Python 3
 ```bash
 git clone https://github.com/caarloshq/jobrelay.git jobrelay
 cd jobrelay
-git switch -c instalacao v1.8.0
+git switch -c instalacao v1.9.0
 cd vagas
 npm run setup
 ```
@@ -22,7 +22,7 @@ A instalação verifica o ambiente e abre o formulário no navegador. Se aparece
 
 Você deve ler, preencher e confirmar o formulário pessoalmente. A IA deve aguardar e não pode automatizar nem simular essa etapa. A exigência também vale para instalações existentes sem registro humano. O formulário local abre com `cd vagas && npm start`. Ele grava respostas e arquivos nesta instalação. Após Salvar e confirmar, a tela de sucesso oferece download e cópia das instruções específicas para enviar ao assistente. O resumo mostra somente as escolhas. Se escolher Notion, conecte sua conta na ferramenta do assistente. Ele cria a página Puxa Vagas e seu quadro a partir do bundle saneado em docs/modelo-notion/README.md, sem copiar dados do mantenedor; o formulário não pede ID ou link. A escolha do Chrome apenas pede a configuração posterior de candidaturas assistidas; ela não autoriza o envio de formulários.
 
-Se ativar a autonomia, a instrução final pede ao **agendador nativo do assistente** uma tarefa a cada 4 horas, usando `vagas/RODADA-DIARIA.md` como fonte do processo e limitando a Apify a uma execução por dia. O Node não cria agendamento. A tarefa depende da disponibilidade do computador, do assistente e das conexões. Confirme que ela foi criada e confira o próximo horário mostrado pelo assistente.
+Como última pergunta, o assistente verifica se já existe uma tarefa desta instalação. Se não existir, pergunta se você deseja criar uma tarefa no **agendador nativo do assistente** todos os dias às 8h no seu fuso horário. Após sua confirmação, cria a tarefa, usando `vagas/RODADA-DIARIA.md` como fonte do processo e limitando a Apify a uma execução por dia. O Node não cria agendamento. A tarefa depende da disponibilidade do computador, do assistente e das conexões. Confirme que ela foi criada e confira o próximo horário mostrado pelo assistente.
 
 Sem autonomia, execute `cd vagas && npm run rodada` quando quiser. Sem token da Apify, a busca continua nas outras fontes.
 

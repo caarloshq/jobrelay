@@ -14,14 +14,15 @@
 //
 // Uma URL por linha no arquivo. Linha vazia e comecando com # sao ignoradas.
 import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { extrair } from '../src/busca/extrair-id.js';
-import { validar } from '../src/liveness.js';
+import { validar, aplicarValidacao } from '../src/liveness.js';
 import * as cache from '../src/cache.js';
 import { avaliar } from '../src/filtro.js';
 import { calcular, compatibilidade } from '../src/score.js';
 import { janela, ROTULO } from '../src/frescor.js';
 import { resolver as resolverSalario, formatar as formatarSalario } from '../src/salario.js';
-import { dormir } from '../src/util.js';
+import { dormir, normalizarLink } from '../src/util.js';
 import { entrarEscritor } from '../src/entrada-operacao.js';
 
 const args = process.argv.slice(2);
@@ -57,7 +58,10 @@ const novas = [];
 console.log(`\nCamada 2 — ${urls.length} URL(s) do WebSearch\n${'='.repeat(56)}\n`);
 
 for (const url of urls) {
-  const id = extrair(url);
+  let id = extrair(url);
+  if (!id) {
+    try { const u = new URL(url); if (u.protocol === 'https:' && !u.username && !u.password && u.hostname.includes('.')) id = { fonte: 'Solta', idExterno: 'solta:' + createHash('sha256').update(normalizarLink(url)).digest('hex').slice(0, 24), empresa: null }; } catch { /* endereço inválido */ }
+  }
   if (!id) {
     relatorio.semId++;
     console.log(`  [sem id ] ${url.slice(0, 78)}`);
@@ -70,6 +74,9 @@ for (const url of urls) {
   }
 
   const v = await validar(url);
+  const original = v.link && extrair(v.link);
+  if (original && id.fonte === 'Solta') id = original;
+  if (jaTinha.has(id.idExterno)) { relatorio.jaNoCache++; continue; }
   const vaga = {
     idExterno: id.idExterno,
     fonte: id.fonte,
@@ -90,6 +97,8 @@ for (const url of urls) {
     encontradaEm: new Date().toISOString(),
   };
 
+  aplicarValidacao(vaga, v);
+
   if (vaga.encerrada) {
     relatorio.mortas++;
     console.log(`  [morta  ] ${id.idExterno}  status=${v.statusFonte}  ${String(v.titulo || '').slice(0, 40)}`);
@@ -103,10 +112,10 @@ for (const url of urls) {
   if (!v.validada) {
     relatorio.naoVerificadas++;
     console.log(`  [?      ] ${id.idExterno}  nao deu para verificar: ${v.motivo}`);
-    await dormir(500);
-    continue;
+    if (!vaga.titulo) { await dormir(500); continue; }
   }
 
+  vaga.status = vaga.validada === true && !vaga.descricaoPendente ? 'Avaliar' : 'Revisar';
   const f = avaliar(vaga);
   if (!f.passa) {
     relatorio.reprovadas++;

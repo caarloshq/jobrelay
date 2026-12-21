@@ -138,8 +138,8 @@ export async function coletar() {
         atualizadaEm: null,
         prazo: null,
         salarioBruto: null,
-        statusFonte: 'aberta',
-        validada: true,
+        statusFonte: null,
+        validada: false,
         origemPagina: pagina,
       });
     }

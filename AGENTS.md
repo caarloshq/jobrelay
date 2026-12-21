@@ -1,6 +1,8 @@
 # JobRelay: instruções para o agente
 
-Rode `cd vagas && npm run regras` para consultar (ou iniciar) o registro local. Leia o [fluxo vigente da rodada](docs/core/FLUXO-DA-RODADA.md): regras no início, confirmação de atualização, coleta salva/conferida antes de aplicar, revisor por candidatura e melhorias opcionais somente após a aplicação. O fluxo governa a sequência; este documento conserva os procedimentos especializados.
+**Identifique o modo antes de agir.** Se a pessoa anexou o ZIP em um chat comum ou pediu uso pelo chat, carregue [o guia integrado de chat](docs/COMECAR-NO-CHAT.md) e siga o onboarding conversacional, atualização pelo GitHub, currículo, coleta e painel. Se a ferramenta não abrir o ZIP, oriente anexar o guia isolado. No ambiente de desenvolvimento, siga a instalação e o formulário HTML obrigatório abaixo.
+
+No modo código, rode `cd vagas && npm run regras` para consultar (ou iniciar) o registro local. Leia o [fluxo vigente da rodada](docs/core/FLUXO-DA-RODADA.md): regras no início, confirmação de atualização, coleta salva/conferida antes de aplicar, revisor por candidatura e melhorias opcionais somente após a aplicação. O fluxo governa a sequência; este documento conserva os procedimentos especializados.
 
 Você está na raiz de um projeto que procura vaga remota, pontua contra o currículo de quem usa, e adapta o currículo. Claude Code e Codex leem este arquivo. As duas entradas operacionais estão em [coleta](docs/coleta/README.md) e [aplicação](docs/aplicacao/README.md).
 
@@ -26,10 +28,12 @@ Na instalação pelo prompt do README que autoriza a tarefa, siga [a checagem a 
 | Pedido ou skill | Entrada dona |
 |---|---|
 | `/onboarding`, `$onboarding` ou configurar a instalação | [Skills/onboarding/SKILL.md](skills/onboarding/SKILL.md) |
+| `/adapt-resume`, `$adapt-resume` ou adaptar currículo | [skills/adapt-resume/SKILL.md](skills/adapt-resume/SKILL.md) |
+| `/painel`, `$painel` ou acompanhar vagas | [skills/painel/SKILL.md](skills/painel/SKILL.md) |
 | `/coletar`, `$coletar` ou buscar vagas | [Skills/coletar/SKILL.md](skills/coletar/SKILL.md) |
 | `/aplicar`, `$aplicar` ou retomar candidaturas | [Skills/aplicar/SKILL.md](skills/aplicar/SKILL.md) |
 
-As entradas locais do Claude Code ficam em `.claude/skills/`; as do Codex, em `.agents/skills/`. Os adaptadores leem a fonte em `Skills/`. Seleção pelo menu depende do ambiente; um atalho não substitui autorização, onboarding ou conexão disponível. Coletar não preenche candidaturas, e aplicar não inicia uma nova coleta.
+As entradas locais do Claude Code ficam em `.claude/skills/`; as do Codex, em `.agents/skills/`. Os adaptadores leem a fonte em `Skills/`. A revisão de escrita é uma skill interna, acionada automaticamente nos textos, e apply-jobs é carregada por aplicar. Seleção pelo menu depende do ambiente; um atalho não substitui autorização, onboarding ou conexão disponível. Coletar não preenche candidaturas, e aplicar não inicia uma nova coleta.
 
 ## O formulário HTML é obrigatório e pertence ao humano
 
@@ -94,7 +98,7 @@ Ações pessoais ficam na ficha local ou em `local/aplicacao/PENDENCIAS-CANDIDAT
 
 ## Opções da instalação e operação recorrente
 
-O onboarding escolhe quadro local ou Notion para vagas e, separadamente, Markdown local ou Markdown local + Notion para respostas; também escolhe só mapeamento ou Chrome assistido e tarefa opcional de quatro em quatro horas. Configuração da instalação e conexões pertencem à própria pessoa; nenhum token deve ser colado no chat. O agente usa `vagas/RODADA-DIARIA.md` como entrada do ciclo e segue os runbooks de coleta e aplicação e cria/atualiza a tarefa de operação no agendador nativo somente quando a pessoa escolher autonomia. Essa tarefa é distinta da checagem de releases, cuja autorização e frequência estão em `ATUALIZAR.md`. Se não houver agendador, entrega o prompt no chat e informa que não criou a tarefa. O processo Node não instala um serviço de agentes nem executa o agendador.
+O onboarding escolhe quadro local ou Notion para vagas e, separadamente, Markdown local ou Markdown local + Notion para respostas; também escolhe só mapeamento ou Chrome assistido e tarefa opcional diária às 8h. Configuração da instalação e conexões pertencem à própria pessoa; nenhum token deve ser colado no chat. O agente usa `vagas/RODADA-DIARIA.md` como entrada do ciclo e segue os runbooks de coleta e aplicação e cria/atualiza a tarefa de operação no agendador nativo somente após a confirmação explícita da última pergunta do onboarding, verificando antes se já existe tarefa desta instalação e preservando-a sem duplicar. Confirme o fuso da pessoa e a próxima execução; se ela recusar, mantenha a operação manual. Essa tarefa é distinta da checagem de releases, cuja autorização e frequência estão em `ATUALIZAR.md`. Se não houver agendador, entrega o prompt no chat e informa que não criou a tarefa. O processo Node não instala um serviço de agentes nem executa o agendador.
 
 O maestro/aplicador registra o preenchimento com `npm run registrar:respostas` em `core/`. O registro fica na ficha do quadro local ou em `local/aplicacao/RESPOSTAS-PREENCHIDAS.md` no modo Notion. Não exigir banco novo por resposta. Nas entradas npm de coleta, atualização estável ocorre antes da importação do código quando as condições seguras permitem; recusa mantém dados e informa o motivo. Notion opcional usa snapshot completo e a conexão do agente; não usa credenciais do mantenedor.
 
@@ -105,7 +109,7 @@ O resumo serve somente à conferência. Após confirmação humana bem-sucedida,
 
 Se a pessoa escolheu Notion, siga docs/modelo-notion/README.md para criar a página Puxa Vagas e seu quadro na conta dela. O bundle saneado é a fonte padrão e não depende do Notion do mantenedor. Crie somente o exemplo fictício indicado, excluído do ciclo operacional. Confira campos, quatro grupos, cinco views e Confiança percentual com barra; declare qualquer ajuste manual pendente. Não peça ID de database no formulário. Preserve os dados da instalação. Para o navegador headless público e a intervenção humana de login, siga docs/navegador.md. Nunca reutilize o perfil, cookies ou configuração privada do mantenedor. O transporte não altera opt-in, revisão ou autorizações.
 
-Respeite os dois switches independentes: recorrência solicita tarefa nativa a cada quatro horas; atualização automática controla a verificação de release antes da operação. Salvar o formulário não cria tarefas nem comprova login.
+Respeite os dois switches independentes: recorrência solicita tarefa nativa todos os dias às 8h; atualização automática controla a verificação de release antes da operação. Salvar o formulário não cria tarefas nem comprova login.
 
 ## Mensagens das etapas
 
