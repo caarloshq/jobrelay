@@ -1,6 +1,6 @@
 {
   "contrato": 1,
-  "payloadSha256": "fca544ecd3d892d89f20533e90269ceb3e929ffefb686b882b2ce67d1702c31a",
+  "payloadSha256": "545da9b175919683c3ae2d35c7a65b7513be25f61a9c99e379e1ab10e3f6a307",
   "arquivos": [
     {
       "path": ".agents/skills/adapt-resume/SKILL.md",
@@ -219,7 +219,7 @@
     },
     {
       "path": "docs/COMECAR-NO-CHAT.md",
-      "sha256": "10270c78369a2030efd4104e99ea29c4c7b87f3bc0fab729fe550c85c3f01b83",
+      "sha256": "2522482cbbab783b4085d5d11c0d080ea9386f07d89801dcc7596f1e4b89a96f",
       "mode": "0o644"
     },
     {
@@ -269,7 +269,7 @@
     },
     {
       "path": "docs/instalar-com-agente.md",
-      "sha256": "0b2b5447f31bc1e678a56cc6cbfb822481dd32eebbf9baf16dc302577176800b",
+      "sha256": "71887aaedaaabef0fd4e26f1e3adaef989f1c03293ec36ed66d5e7ce12d92c94",
       "mode": "0o644"
     },
     {
@@ -724,7 +724,7 @@
     },
     {
       "path": "vagas/package.json",
-      "sha256": "423698f190b28674147091a01f25e8fff4609aececfbdba735256d740efc5f16",
+      "sha256": "55301c9151fc5a8aa05453b7466d382dc664204324695968c9a1fcef720f9825",
       "mode": "0o644"
     },
     {
@@ -979,12 +979,12 @@
     },
     {
       "path": "vagas/src/compat-layout/conteudo.json",
-      "sha256": "fca544ecd3d892d89f20533e90269ceb3e929ffefb686b882b2ce67d1702c31a",
+      "sha256": "545da9b175919683c3ae2d35c7a65b7513be25f61a9c99e379e1ab10e3f6a307",
       "mode": "0o644"
     },
     {
       "path": "vagas/src/compat-layout/conteudo.sha256",
-      "sha256": "7db15f9fdf4ff3defccddd7375539ea8cb8af55608dab71a5f7fd79281447f41",
+      "sha256": "28456ae35d2e664e99d7c5b5412bdbf597f94a895185bc48899d0f975fb0528f",
       "mode": "0o644"
     },
     {
