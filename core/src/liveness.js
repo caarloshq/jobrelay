@@ -186,10 +186,11 @@ function ctaAcionavel(html) {
   return false;
 }
 
-function mesmoAnuncio(titulo, empresa, original) {
-  const reduzir = v => normalizarTexto(v).replace(/[^a-z0-9]/g, '');
-  const a = reduzir(titulo), b = reduzir(original?.titulo);
-  const c = reduzir(empresa), d = reduzir(original?.empresa);
+const reduzirIdentidade = v => normalizarTexto(v).replace(/[^a-z0-9]/g, '');
+function mesmoAnuncio(titulo, empresa, original, estrito = false) {
+  const a = reduzirIdentidade(titulo), b = reduzirIdentidade(original?.titulo);
+  const c = reduzirIdentidade(empresa), d = reduzirIdentidade(original?.empresa);
+  if (estrito) return !!(a && a === b && c.length >= 4 && c === d);
   return !!(a && b && (a === b || a.includes(b) || b.includes(a)) &&
     c.length >= 4 && d.length >= 4 && (c === d || c.includes(d) || d.includes(c)));
 }
@@ -241,8 +242,16 @@ export async function validar(url, { json = fetchJson, texto = fetchText, agora 
   }
   try {
     let html;
+    let redirecionou = false;
     const identidadeInicial = idNaUrl(u.href);
     const hostInicial = u.hostname.replace(/^www\./, '');
+    const caminhoDoAnuncio = url => {
+      const parametros = new URLSearchParams(url.search);
+      for (const chave of [...parametros.keys()]) if (/^(?:utm_|gclid$|fbclid$)/i.test(chave)) parametros.delete(chave);
+      parametros.sort();
+      return `${url.pathname.replace(/\/$/, '')}?${parametros}${url.hash}`;
+    };
+    const caminhoInicial = caminhoDoAnuncio(u);
     for (let i = 0; i <= 3; i++) {
       try {
         html = await texto(u.href, { redirect: 'manual', timeoutMs: 20000, headers: { 'User-Agent': UA } });
@@ -261,17 +270,24 @@ export async function validar(url, { json = fetchJson, texto = fetchText, agora 
           try {
             const original = await validarApi(proximo, json);
             if (original?.validada) {
-              if (identidadeInicial === identidadeNova || mesmoAnuncio(tituloEsperado, empresaEsperada, original)) return original;
+              if (identidadeInicial === identidadeNova || mesmoAnuncio(tituloEsperado, empresaEsperada, original, true)) return original;
               return desconhecida('redirecionamento para anúncio cuja identidade não foi confirmada');
             }
           } catch { /* conferir pela página do mesmo anúncio */ }
         }
+        redirecionou = true;
         u = proximo;
       }
     }
     if (!html) return desconhecida('sem conteúdo no anúncio');
     const prova = interpretarPagina(html, u.href, agora);
-    if (idNaUrl(u.href) && identidadeInicial !== idNaUrl(u.href) && !mesmoAnuncio(tituloEsperado, empresaEsperada, prova)) {
+    const identidadeFinal = idNaUrl(u.href);
+    const destinoMudou = u.hostname.replace(/^www\./, '') !== hostInicial || caminhoDoAnuncio(u) !== caminhoInicial;
+    const mesmaIdentidade = identidadeInicial && identidadeFinal === identidadeInicial;
+    const tituloDiverge = tituloEsperado && prova.titulo && reduzirIdentidade(tituloEsperado) !== reduzirIdentidade(prova.titulo);
+    const empresaDiverge = empresaEsperada && prova.empresa && reduzirIdentidade(empresaEsperada) !== reduzirIdentidade(prova.empresa);
+    if (!mesmaIdentidade && ((destinoMudou && !mesmoAnuncio(tituloEsperado, empresaEsperada, prova, true)) ||
+      (redirecionou && (tituloDiverge || empresaDiverge)))) {
       return desconhecida('redirecionamento para anúncio cuja identidade não foi confirmada');
     }
     if (!prova.encerrada && !extrair(u.href) && prova.titulo) {
@@ -282,7 +298,7 @@ export async function validar(url, { json = fetchJson, texto = fetchText, agora 
         if (!destino || !extrair(destino.href)) continue;
         try {
           const original = await validarApi(destino, json);
-          if (original?.validada && mesmoAnuncio(tituloEsperado || prova.titulo, empresaEsperada || prova.empresa, original)) return original;
+          if (original?.validada && mesmoAnuncio(tituloEsperado || prova.titulo, empresaEsperada || prova.empresa, original, true)) return original;
         } catch { /* anúncio original ainda não confirmado */ }
       }
     }

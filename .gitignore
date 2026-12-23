@@ -75,6 +75,7 @@ __pycache__/
 /vagas/scripts/*
 !/vagas/scripts/linkedin-blocos.mjs
 !/vagas/scripts/arquivar-fechadas.mjs
+!/vagas/scripts/avaliar-aderencia.mjs
 /aplicacao
 /coleta
 /interface

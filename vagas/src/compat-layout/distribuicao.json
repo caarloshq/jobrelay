@@ -1,6 +1,6 @@
 {
   "contrato": 1,
-  "payloadSha256": "0a2d2e69a74ae5a408d5a9766f568c008f20d84f947b628e9a5c60fa2276ecf9",
+  "payloadSha256": "fca544ecd3d892d89f20533e90269ceb3e929ffefb686b882b2ce67d1702c31a",
   "arquivos": [
     {
       "path": ".agents/skills/adapt-resume/SKILL.md",
@@ -64,7 +64,7 @@
     },
     {
       "path": ".gitignore",
-      "sha256": "1a3eda220b03f3c1b9a1a551920c4cd1d32e3bb9108f04003086059800ac3d2f",
+      "sha256": "1c1bb46f5309df6a9289c2e20910e2d6069ae62acef9e6bafe9b8fbe83f70049",
       "mode": "0o644"
     },
     {
@@ -109,7 +109,7 @@
     },
     {
       "path": "README.md",
-      "sha256": "a0161d76b6c8b876c681f01732bda1f1e1fedc3b46918bb20aa331438452f2b3",
+      "sha256": "9d97ae256495392d98d5e8de88ca8a23e0b77cd37e9d8773f57051d14fa8c6fb",
       "mode": "0o644"
     },
     {
@@ -219,7 +219,7 @@
     },
     {
       "path": "docs/COMECAR-NO-CHAT.md",
-      "sha256": "95d875d39ee11803672e9187a54dc2aae2439f0b71205a45ea0a3da5184a3628",
+      "sha256": "10270c78369a2030efd4104e99ea29c4c7b87f3bc0fab729fe550c85c3f01b83",
       "mode": "0o644"
     },
     {
@@ -724,7 +724,7 @@
     },
     {
       "path": "vagas/package.json",
-      "sha256": "35918d90d59d71354494b7acfe14a98241059031dfd9e121854917b6f1be510c",
+      "sha256": "423698f190b28674147091a01f25e8fff4609aececfbdba735256d740efc5f16",
       "mode": "0o644"
     },
     {
@@ -745,6 +745,11 @@
     {
       "path": "vagas/scripts/autonomia.mjs",
       "sha256": "d640ec331f65e0c8f32da2c30db467da0a98340e3ef3fbf3413cc7af8b875491",
+      "mode": "0o644"
+    },
+    {
+      "path": "vagas/scripts/avaliar-aderencia.mjs",
+      "sha256": "8fb84d04e6e78e26984c5cc7d71afc7640c418bf3ced2806a6bff7a61a4805ff",
       "mode": "0o644"
     },
     {
@@ -974,12 +979,12 @@
     },
     {
       "path": "vagas/src/compat-layout/conteudo.json",
-      "sha256": "0a2d2e69a74ae5a408d5a9766f568c008f20d84f947b628e9a5c60fa2276ecf9",
+      "sha256": "fca544ecd3d892d89f20533e90269ceb3e929ffefb686b882b2ce67d1702c31a",
       "mode": "0o644"
     },
     {
       "path": "vagas/src/compat-layout/conteudo.sha256",
-      "sha256": "4c3aa0d921c7d2686b4e538ecc1f09b806090c1fac0dcb520b5be251681c1ded",
+      "sha256": "7db15f9fdf4ff3defccddd7375539ea8cb8af55608dab71a5f7fd79281447f41",
       "mode": "0o644"
     },
     {

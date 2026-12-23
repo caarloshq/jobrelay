@@ -20,6 +20,8 @@ export const ARQUIVOS_COMPARTILHADOS = Object.freeze([
   'src/coordenacao-frentes.js', 'scripts/coordenar-frentes.mjs', 'test/coordenacao-frentes.test.js', 'COORDENACAO-FRENTES.md',
   'src/linkedin-feed.js', 'src/linkedin-feed-sessao.js', 'src/linkedin-feed-config.js', 'src/linkedin-feed-entrada.js',
   'src/busca/extrair-id.js', 'config/linkedin-feed.json',
+  'src/liveness.js', 'test/liveness.test.js',
+  'src/aderencia-evidencia.js', 'src/aderencia-provas.js', 'src/salario-evidencia.js', 'test/aderencia-evidencia.test.js',
   'test/linkedin-feed.test.js', 'test/linkedin-feed-sessao.test.js',
 
   'src/base-respostas.js', 'test/base-respostas.test.js',

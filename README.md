@@ -78,6 +78,12 @@ Use Node.js **22.23.4 ou mais recente** para o pacote completo. O núcleo de col
 `npm run quadro`, dentro de `vagas/`, continua abrindo o quadro operacional existente. O quadro Astro é experimental e tem execução separada; consulte [suas instruções](app/README.md). Exemplos, cópias privadas e testes locais não comprovam sincronização operacional com Notion nem login real. Os formatos de materiais estão em [materiais do onboarding](docs/materiais-onboarding.md).
 
 
+## Avaliação por evidência (consulta opcional)
+
+A instalação permite avaliar uma vaga com evidências do anúncio e do perfil, sem depender de uma nota de compatibilidade isolada. O comando `npm run --silent avaliar:aderencia` recebe um JSON no stdin com `vaga`, `evidencias` e a `politica` individual da pessoa. O resultado indica `aplicar`, `verificar` ou `descartar`, com os motivos. A decisão é consultiva, os controles de preparação e autorização de envio continuam vigentes.
+
+A [referência de avaliação](docs/avaliacao-por-evidencia.md) apresenta o formato e exemplos sintéticos. Os pisos de remuneração e a decisão sobre experiência transferível pertencem à configuração de cada pessoa.
+
 ## Estrutura e compatibilidade da instalação
 
 O motor fica em `core/`, a interface em `app/`, os procedimentos em `skills/` e os guias em `docs/`. Seus dados, configurações, respostas e materiais ficam em `local/`. As entradas usuais preparam essa estrutura automaticamente antes de operar; não é preciso executar um migrador manualmente no fluxo normal.

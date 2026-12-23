@@ -1352,14 +1352,14 @@ Hash SHA-256 das fontes usadas para verificar atualização e evitar deriva.
 - `docs/modelo-notion/quadro.json`: `f0846257a02b3ff1a938e385af19ffc0b7aed9957edef69fb025d8c530050381`
 - `docs/fontes-e-criterios.md`: `a7839e06b135e5f17638cdaab3994fbb7387a119c8e6a408cf6ae896f465e963`
 - `docs/coleta/README.md`: `98e3bc04d4552c1cc024164433746d38a1e2c437b6c556dc423ebea90a54516e`
-- `core/src/liveness.js`: `f11ac043a4967e2828d914ee90ccce49a380a1e9fa284f15423387f88db94489`
+- `core/src/liveness.js`: `7619864f2574d6c5c74bb8936bb310e16a83592e6d40616e8b17880594bba873`
 - `skills/adapt-resume/SKILL.md`: `9ca49d6a41298a02ccd2dc5d0f6b044bbc83bdba09a7c7b302dd7c28a8934241`
 - `skills/review-escrita/SKILL.md`: `966be20a2df31589d4678473b34ed5542d0ecb4d9b478520fbdda8c15eac1296`
 - `skills/painel/SKILL.md`: `69b9b23fd651f0f7212a0815dd291b7df3d72d510e26e2fd4c5c1621768eec29`
 - `skills/coletar/SKILL.md`: `9b7f927b895442456d537b1e0b88675aae99c229165dc818af974ac4292b5a7c`
 - `skills/onboarding/SKILL.md`: `12473cfc1b67af2f13b6065decf7b27393e69b12f27797640bf0acede7230910`
 - `core/src/fontes/apify.js`: `5a30276993461026402f05b7b4baad208aed3864b36d45cc78df13e82cf21bd5`
-- `core/package.json`: `182f6c2c280f65cbca033637797d8a405d3fbbb08650ae133aa7af908952d84e`
+- `core/package.json`: `391be49a08b87aa2c40e323529aa786669c83f400018dc5061cadc5406326046`
 - `core/config/modelos/config/modelo-perfil.json`: `5fc1a1ca4845d1b22a843a9f1bab9069104a55f5f84a1b460679cb1db90c2e84`
 - `core/src/score.js`: `4128fbf9bbc981fa31ff5b60295591f2cb0451be345282edb1c34e76b393781d`
 - `core/src/senioridade.js`: `7cd3a5a7a58ed0047da789e1e6cd8dbbfd817745edadce7a57353d27cef0d58e`

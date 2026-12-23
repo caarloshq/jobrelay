@@ -16,6 +16,7 @@
     "rodada": "node scripts/executar.mjs rodada",
     "iniciar": "node scripts/executar.mjs rodada --forcar",
     "test": "node --test --test-concurrency=1",
+    "avaliar:aderencia": "node scripts/avaliar-aderencia.mjs",
     "instrucoes": "node scripts/instrucoes.mjs",
     "test:rede": "VAGAS_REDE=1 node --test test/integracao.test.js",
     "enriquecer": "node scripts/executar.mjs enriquecer",

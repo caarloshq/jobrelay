@@ -7,6 +7,7 @@
     "node": ">=20"
   },
   "scripts": {
+    "avaliar:aderencia": "node core/scripts/avaliar-aderencia.mjs",
     "arquivar:fechadas": "node migrar-layout.mjs . && npm --prefix core run arquivar:fechadas --",
     "start": "node migrar-layout.mjs . && npm --prefix core run start --",
     "setup": "node migrar-layout.mjs . && npm --prefix core run setup --",

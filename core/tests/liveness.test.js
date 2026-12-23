@@ -195,3 +195,44 @@ test('HTML alternativo de ATS após falha da API precisa confirmar a identidade'
   assert.equal(r.validada, false);
   assert.match(r.motivo, /identidade/);
 });
+
+
+test('redirecionamento entre slugs no mesmo domínio exige identidade do anúncio', async () => {
+  const { validar } = await import('../src/liveness.js');
+  const origem = 'https://carreiras.example.com/vagas/designer';
+  const descricao = '<section class="job-description">Descrição da vaga com informações de produto, experiência e requisitos, suficiente para leitura do anúncio individual.</section>';
+  const redirecionar = (titulo, empresa, destino = '/vagas/outro-cargo') => async url => {
+    if (url === origem) {
+      const e = new Error('redirect'); e.status = 302; e.location = destino; throw e;
+    }
+    const job = JSON.stringify({ '@type': 'JobPosting', title: titulo, hiringOrganization: { name: empresa }, description: descricao });
+    return `<script type="application/ld+json">${job}</script><button>Apply now</button>`;
+  };
+  const opcoes = { tituloEsperado: 'Product Designer', empresaEsperada: 'Empresa Exemplo' };
+  const errada = await validar(origem, { ...opcoes, texto: redirecionar('Analista Financeiro', 'Empresa Exemplo') });
+  assert.equal(errada.validada, false);
+  assert.match(errada.motivo, /identidade/);
+  const senior = await validar(origem, { ...opcoes, texto: redirecionar('Senior Product Designer', 'Empresa Exemplo') });
+  assert.equal(senior.validada, false);
+  const apenasTracking = await validar(origem, { ...opcoes, texto: redirecionar('Analista Financeiro', 'Empresa Exemplo', '/vagas/designer?utm_source=teste') });
+  assert.equal(apenasTracking.validada, false);
+  const mesma = await validar(origem, { ...opcoes, texto: redirecionar('Product Designer', 'Empresa Exemplo') });
+  assert.equal(mesma.validada, true);
+  const incerta = await validar(origem, { texto: redirecionar('Product Designer', 'Empresa Exemplo') });
+  assert.equal(incerta.validada, false);
+});
+
+
+test('CTA de candidato com outra senioridade não substitui a requisição', async () => {
+  const { validar } = await import('../src/liveness.js');
+  const origem = 'https://carreiras.example.com/vagas/designer';
+  const link = 'https://job-boards.greenhouse.io/empresaexemplo/jobs/456';
+  const job = JSON.stringify({ '@type': 'JobPosting', title: 'Product Designer', hiringOrganization: { name: 'Empresa Exemplo' }, description: 'Descrição de produto.' });
+  const r = await validar(origem, {
+    tituloEsperado: 'Product Designer', empresaEsperada: 'Empresa Exemplo',
+    texto: async () => `<script type="application/ld+json">${job}</script><a href="${link}">Apply now</a>`,
+    json: async () => ({ id: 456, title: 'Senior Product Designer', content: '<p>Descrição completa</p>', absolute_url: link }),
+  });
+  assert.notEqual(r.titulo, 'Senior Product Designer');
+  assert.notEqual(r.link, link);
+});
